@@ -1,4 +1,5 @@
 import type { Express, Response } from "express";
+import { stableHash } from "./shared_utils.ts";
 
 export type FineCategory =
   | "no_show"
@@ -362,15 +363,6 @@ export function applyNoShowTechDefeatFine(
   });
 
   return { amount: fine?.amount || 0, fine };
-}
-
-function stableHash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
 }
 
 function extractFixtureSideCards(f: any, side: "home" | "away", tid?: string): { yc: number; rc: number } {

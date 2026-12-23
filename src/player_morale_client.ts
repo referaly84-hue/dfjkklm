@@ -1,4 +1,4 @@
-import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { escHtml, replaceSafeHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {
     __RPL_MORALE__?: {
@@ -17,14 +17,6 @@ declare global {
   }
 }
 
-function escHtml(s: any): string {
-  return String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function ensureMoraleStyles() {
   if (typeof document === "undefined") return;

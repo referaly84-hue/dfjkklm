@@ -1,4 +1,5 @@
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { fmtEuro } from "../shared_utils.ts";
 declare global {
   interface Window {
     __RPL_LOGISTICS__?: {
@@ -344,11 +345,6 @@ function formatLogisticsLockRemaining(ms: number): string {
   }
   if (mins >= 1) return `${mins} мин ${String(secs).padStart(2, "0")} сек`;
   return `${secs} сек`;
-}
-
-function fmtEuro(n: number): string {
-  const v = Math.round(Number(n || 0));
-  return v < 0 ? "-€" + Math.abs(v).toLocaleString("ru-RU") : "€" + v.toLocaleString("ru-RU");
 }
 
 function fmtDateRu(d?: string): string {

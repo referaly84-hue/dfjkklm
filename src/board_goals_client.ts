@@ -1,4 +1,5 @@
-import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { ensureStyleTag, replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { fmtEuro as fmtEur } from "../shared_utils.ts";
 export {};
 
 export interface BoardGoalsHelpers {
@@ -55,20 +56,8 @@ const CUP_STAGE_OPTIONS: Array<{ val: number; label: string }> = [
   { val: 6, label: "Победа в Кубке" },
 ];
 
-function fmtEur(v: number, withPlus = false): string {
-  const n = Math.round(Number(v) || 0);
-  const abs = Math.abs(n).toLocaleString("ru-RU");
-  if (n < 0) return `-€${abs}`;
-  if (withPlus && n > 0) return `+€${abs}`;
-  return `€${abs}`;
-}
-
 function ensureStyles() {
-  if (typeof document === "undefined") return;
-  if (document.getElementById("rpl_board_goals_css")) return;
-  const st = document.createElement("style");
-  st.id = "rpl_board_goals_css";
-  st.textContent = `
+  ensureStyleTag("rpl_board_goals_css", `
     .bg-wrap{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%;font-variant-numeric:tabular-nums}
     .bg-hero{
       background:linear-gradient(135deg,#0b1e16 0%,#123828 58%,#0d281c 100%);
@@ -165,8 +154,7 @@ function ensureStyles() {
     @media(max-width:520px){.bg-field-grid{grid-template-columns:1fr}}
     .bg-field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:3px}
     .bg-field input,.bg-field select{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:13px;background:#fff;color:var(--ink)}
-  `;
-  document.head.appendChild(st);
+  `);
 }
 
 function trustColor(tone: string): string {

@@ -1,4 +1,5 @@
-import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { escHtml, replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { fmtEuro as fmtEur } from "../shared_utils.ts";
 declare global {
   interface Window {
     __RPL_BONUSES__?: {
@@ -31,20 +32,6 @@ declare global {
       renderSettledBonusesHtml: (clubData: any, esc: (s: any) => string) => string;
     };
   }
-}
-
-function escHtml(s: any): string {
-  return String(s ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function fmtEur(n: number): string {
-  const v = Math.round(Number(n || 0));
-  return v < 0 ? "-€" + Math.abs(v).toLocaleString("ru-RU") : "€" + v.toLocaleString("ru-RU");
 }
 
 function fmtCompactEur(n: number): string {

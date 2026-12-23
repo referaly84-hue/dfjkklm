@@ -3,6 +3,7 @@ import path from "node:path";
 import crypto from "node:crypto";
 import zlib from "node:zlib";
 import type { Express, Request, Response } from "express";
+import { escHtml } from "./shared_utils.ts";
 import { registerGrowthSeoRoutes, renderShareBarHtml } from "./server_seo_growth.ts";
 
 export interface SeoServerContext {
@@ -174,15 +175,6 @@ const GUIDE_SECTIONS: Record<string, { title: string; lead: string; points: stri
     points: SEO_FAQ_ITEMS.slice(0, 6).map((x) => `${x.q} ${x.a}`),
   },
 };
-
-function escHtml(val: any): string {
-  return String(val ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function escXml(val: any): string {
   return String(val ?? "")

@@ -1,3 +1,4 @@
+export { fmtEuro } from "../../shared_utils.ts";
 export interface AppBridge {
   api: (path: string, body?: any) => Promise<any>;
   act: (fn: () => Promise<any>, okMsg?: string | ((d: any) => string)) => Promise<any>;
@@ -1304,11 +1305,6 @@ export async function syncTelegramAuth(): Promise<any | null> {
 
 export function B(): AppBridge {
   return window.__RPL_APP__!;
-}
-
-export function fmtEuro(n: number): string {
-  const v = Math.round(Number(n) || 0);
-  return v < 0 ? '-€' + Math.abs(v).toLocaleString('ru-RU') : '€' + v.toLocaleString('ru-RU');
 }
 
 export function fmtCoins(n: any): string {

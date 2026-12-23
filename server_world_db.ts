@@ -2657,7 +2657,7 @@ function table(comp: any, beforeDate?: any) {
     }
   }
   let ids = __srvCtx.db.teams.filter((t: any) => t.comp === comp).map((t: any) => t.id);
-  if (comp === "media_cup" || String(comp).startsWith("tournament_")) {
+  if (String(comp).startsWith("tournament_")) {
     const s =  new Set();
     if (String(comp).startsWith("tournament_")) {
       const trn = (__srvCtx.db.tournaments || []).find((x: any) => x && (x.compId === comp || "tournament_" + x.id === comp));

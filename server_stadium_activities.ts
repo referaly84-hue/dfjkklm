@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import type { Express, Request, Response } from "express";
+import { clamp } from "./shared_utils.ts";
 import {
   checkCommunityTaskReadyToExecute,
   consumeCommunityTaskCredit,
@@ -638,10 +639,6 @@ function resolveClubCoachName(ctx: StadiumActivitiesServerContext, teamObj: any)
     return String(fromStaff.name).trim();
   }
   return String(teamObj.coach?.name || "").trim();
-}
-
-function clamp(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
 }
 
 function fmtNumRu(n: number): string {

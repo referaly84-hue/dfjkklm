@@ -906,7 +906,7 @@ async function pgTable(app: any, comp: any = 'rpl') {
     return;
   }
 
-  if (comp === 'media_cup' || comp === 'media' || comp === 'media_div2') {
+  if (comp === 'media' || comp === 'media_div2') {
     location.hash = '#/table/cup';
     return;
   }

@@ -1,4 +1,5 @@
 import { setHtml } from "./safe_dom.ts";
+import { fmtNum } from "../shared_utils.ts";
 export {};
 
 declare global {
@@ -92,10 +93,6 @@ function ensureAdvStatsStyles() {
       .adv-rec-card{padding:13px 12px}
     }
   `;
-}
-
-function fmtNum(n: any): string {
-  return Number(n || 0).toLocaleString("ru-RU");
 }
 
 function fmtSigned(n: number, decimals = 0): string {

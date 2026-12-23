@@ -1,4 +1,5 @@
 import type { Express, Response } from "express";
+import { clamp as clampNum, stableHash } from "./shared_utils.ts";
 import { resolveActor, verifyAndConsumeAdProof } from "./server_ads_predictions.ts";
 import { findDepartingCamp, isTournamentTravelCovered, resolveWorldLocation } from "./server_camps_tournaments.ts";
 import { checkBankSpendingLimit } from "./server_club_bank.ts";
@@ -617,19 +618,6 @@ export interface LogisticsOptionCatalog {
 
 function roundMoney(n: number): number {
   return Math.max(0, Math.round(n / 50) * 50);
-}
-
-function stableHash(s: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
-}
-
-function clampNum(v: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, v));
 }
 
 function sanitizeCustomNote(raw: any): string {

@@ -172,7 +172,6 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .cal-chip:hover{filter:brightness(0.96)}
 .cal-chip.rpl{background:#e9f5ee;color:#144a32;border-color:#c3e4cf}
 .cal-chip.cup{background:#fef3c7;color:#92400e;border-color:#fde68a}
-.cal-chip.media_cup{background:#f3e8ff;color:#6b21a8;border-color:#e9d5ff}
 .cal-chip.fnl{background:#eff6ff;color:#1e40af;border-color:#dbeafe}
 .cal-chip.national{background:#ffe4e6;color:#9f1239;border-color:#fecdd3}
 .cal-chip.national_u21{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}
@@ -184,8 +183,6 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .cal-tourn-pill.rpl .cal-tourn-dot{background:#059669}
 .cal-tourn-pill.cup{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
 .cal-tourn-pill.cup .cal-tourn-dot{background:#ea580c}
-.cal-tourn-pill.media_cup{background:#faf5ff;color:#6b21a8;border-color:#e9d5ff}
-.cal-tourn-pill.media_cup .cal-tourn-dot{background:#9333ea}
 .cal-tourn-pill.fnl{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
 .cal-tourn-pill.fnl .cal-tourn-dot{background:#2563eb}
 .cal-tourn-pill.fnl2a{background:#f0f9ff;color:#0369a1;border-color:#bae6fd}

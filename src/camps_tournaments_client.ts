@@ -1,4 +1,5 @@
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
+import { fmtEuro as fmtEur } from "../shared_utils.ts";
 export interface CampsClientHelpers {
   api: (path: string, body?: any, method?: string) => Promise<any>;
   act: (fn: () => Promise<any>, okMsg?: string | ((res: any) => string)) => Promise<any>;
@@ -40,13 +41,6 @@ function esc(s: any): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
-}
-
-function fmtEur(n: any): string {
-  const num = Math.round(Number(n || 0));
-  return num < 0
-    ? `-€${Math.abs(num).toLocaleString("ru-RU")}`
-    : `€${num.toLocaleString("ru-RU")}`;
 }
 
 function fmtDateRu(iso: string): string {

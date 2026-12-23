@@ -609,8 +609,6 @@ let DRAW_CTX: any = {
   pots: { pot1: [], pot2: [], pot3: [], pot4: [] },
   groups: { A: [], B: [], C: [], D: [] },
   regionsPairs: [],
-  mediaGroups: { A: [], B: [], C: [] },
-  mediaPairs: [],
   history: [],
   currentBall: null,
   chat: [
@@ -898,36 +896,6 @@ const FALLBACK_WARMUPS: Record<string, any> = {
       topic: 'Переход к жеребьёвке',
       text: 'Давайте переходить к жеребьёвке 1-го раунда! Сейчас мы узнаем, кто с кем сойдётся на старте кубкового марафона!'
     }
-  ],
-  media_cup: [
-    {
-      speaker: 'Роман Нагучев',
-      role: 'Ведущий прямого эфира',
-      avatar: '🎙️',
-      topic: 'Открытие жеребьевки MFL',
-      text: 'Прямой эфир продолжается! На очереди — долгожданная жеребьёвка грандиозного Winline Кубка Медиалиги!'
-    },
-    {
-      speaker: 'Герман El Classico',
-      role: 'Президент ФК Амкал',
-      avatar: '👑',
-      topic: 'Составы участников MFL',
-      text: 'В этом розыгрыше собрались абсолютно все титаны: 2Drots, Амкал, Broke Boys, Десятка Азамата, Lit Energy Литвина, СКА Басты! Составы усилены до предела!'
-    },
-    {
-      speaker: 'Андрей Тихонов',
-      role: 'Эксперт студии',
-      avatar: '⭐',
-      topic: 'Оценка эксперта',
-      text: 'Уровень медиафутбола сегодня очень высок. Многие игроки прошли академии топ-клубов. Интрига колоссальная!'
-    },
-    {
-      speaker: 'Роман Нагучев',
-      role: 'Ведущий прямого эфира',
-      avatar: '🎙️',
-      topic: 'Старт жеребьевки MFL',
-      text: 'Все готовы! Давайте запускать лототрон и формировать группы Кубка Медиалиги!'
-    }
   ]
 };
 function formatDrawPotsBrief(tourn: any) {
@@ -955,10 +923,7 @@ function formatDrawResultsSummary(tourn: any) {
       `Пара ${idx + 1}: ${pair?.[0]?.name || '?'} — ${pair?.[1]?.name || '?'}`
     ).join('\n');
   }
-  return ['A', 'B', 'C'].map((g: any) => {
-    const list = DRAW_CTX.mediaGroups?.[g] || [];
-    return `Группа ${g}: ${list.length ? list.map((t: any) => t.name).join(', ') : 'пока не заполнена'}`;
-  }).join('\n');
+  return '';
 }
 function initDrawTournament(type: any) {
   DRAW_CTX.tourn = type;
@@ -1010,17 +975,6 @@ function initDrawTournament(type: any) {
       pot4: []
     };
     DRAW_CTX.regionsPairs = [];
-  } else if (type === 'media_cup') {
-    DRAW_CTX.maxSteps = 12;
-    const media = [...(d.mediaTeams || [])].sort(() => Math.random() - 0.5);
-    DRAW_CTX.pots = {
-      pot1: media.slice(0, 4),
-      pot2: media.slice(4, 8),
-      pot3: media.slice(8, 12),
-      pot4: []
-    };
-    DRAW_CTX.mediaGroups = { A: [], B: [], C: [] };
-    DRAW_CTX.mediaPairs = [];
   }
 
   loadDrawAiScript('preshow', type, false);
@@ -1119,7 +1073,7 @@ function getPostdrawDialogues(tourn: any) {
 async function pgDraw(app: any, sub: any) {
   if (sub && ['cup_rpl', 'cup_regions'].includes(sub)) {
     DRAW_CTX.tourn = sub;
-  } else if (DRAW_CTX.tourn === 'media_cup') {
+  } else if (DRAW_CTX.tourn !== 'cup_rpl' && DRAW_CTX.tourn !== 'cup_regions') {
     DRAW_CTX.tourn = 'cup_rpl';
   }
 
@@ -1362,8 +1316,6 @@ function renderDrawPage(app: any) {
 }
 function renderDrawWarmupStudio(app: any) {
   const isRpl = DRAW_CTX.tourn === 'cup_rpl';
-  const isRegions = DRAW_CTX.tourn === 'cup_regions';
-  const isMedia = false;
 
   const dialogues = getTournamentDialogues(DRAW_CTX.tourn);
   const curIdx = Math.min(DRAW_CTX.warmupStep, dialogues.length - 1);
@@ -1375,8 +1327,8 @@ function renderDrawWarmupStudio(app: any) {
 
   const hostsList = [
     { name: 'Роман Нагучев', role: 'Ведущий прямого эфира ТВ', avatar: '🎙️' },
-    { name: isMedia ? 'Герман El Classico' : 'Андрей Тихонов', role: isMedia ? 'Президент ФК Амкал' : 'Легенда Спартака и сборной', avatar: isMedia ? '👑' : '⭐' },
-    { name: isMedia ? 'Андрей Тихонов' : 'Герман El Classico', role: isMedia ? 'Легенда футбола' : 'Президент ФК Амкал', avatar: isMedia ? '⭐' : '👑' }
+    { name: 'Андрей Тихонов', role: 'Легенда Спартака и сборной', avatar: '⭐' },
+    { name: 'Герман El Classico', role: 'Президент ФК Амкал', avatar: '👑' }
   ];
 
   setHtml(app, `
@@ -1429,7 +1381,7 @@ function renderDrawWarmupStudio(app: any) {
     ${(__cliCtx.S.me?.role === 'admin' || DRAW_CTX.data?.isAdmin) ? `
     <div class="tabs" style="padding:10px 18px 0;margin-bottom:0;background:#07100b;border-bottom:1px solid rgba(255,255,255,0.08)">
       <button class="${isRpl ? 'on' : ''}" data-tourn="cup_rpl" style="font-weight:700">🏆 Путь РПЛ</button>
-      <button class="${isRegions ? 'on' : ''}" data-tourn="cup_regions" style="font-weight:700">⚡ Путь Регионов</button>
+      <button class="${!isRpl ? 'on' : ''}" data-tourn="cup_regions" style="font-weight:700">⚡ Путь Регионов</button>
     </div>` : ''}
 
     <!-- Сетка студии пре-шоу -->
@@ -1933,8 +1885,6 @@ async function stopBroadcastByAdmin(app: any) {
 }
 function renderDrawLotteryStage(app: any) {
   const isRpl = DRAW_CTX.tourn === 'cup_rpl';
-  const isRegions = DRAW_CTX.tourn === 'cup_regions';
-  const isMedia = DRAW_CTX.tourn === 'media_cup';
 
   const lastComment = DRAW_CTX.history.length
     ? DRAW_CTX.history[DRAW_CTX.history.length - 1]
@@ -2002,7 +1952,7 @@ function renderDrawLotteryStage(app: any) {
     ${(__cliCtx.S.me?.role === 'admin' || DRAW_CTX.data?.isAdmin) ? `
     <div class="tabs" style="padding:10px 18px 0;margin-bottom:0;background:#0c1711;border-bottom:1px solid rgba(255,255,255,0.08)">
       <button class="${isRpl ? 'on' : ''}" data-tourn="cup_rpl" style="font-weight:700">🏆 Путь РПЛ (4 группы)</button>
-      <button class="${isRegions ? 'on' : ''}" data-tourn="cup_regions" style="font-weight:700">⚡ Путь Регионов (Медиаклубы vs 2-я лига)</button>
+      <button class="${!isRpl ? 'on' : ''}" data-tourn="cup_regions" style="font-weight:700">⚡ Путь Регионов (Медиаклубы vs 2-я лига)</button>
     </div>` : ''}
 
     <!-- Главная сетка ТВ-студии -->
@@ -2026,8 +1976,8 @@ function renderDrawLotteryStage(app: any) {
           <div class="draw-host-row">
             <div class="draw-host-avatar" style="background:linear-gradient(135deg,#f0c419,#ef4444)">⭐</div>
             <div class="draw-host-info">
-              <div class="draw-host-name">${isMedia ? 'Герман El Classico' : 'Андрей Тихонов'}</div>
-              <div class="draw-host-role">${isMedia ? 'Президент ФК Амкал' : 'Легенда футбола России'}</div>
+              <div class="draw-host-name">Андрей Тихонов</div>
+              <div class="draw-host-role">Легенда футбола России</div>
             </div>
           </div>
           <div class="draw-speech-bubble" id="guest_speech" style="border-color:rgba(240,196,25,0.3);background:rgba(240,196,25,0.08);color:#fef08a">
@@ -2153,7 +2103,7 @@ function renderDrawLotteryStage(app: any) {
   </div>
 
   <!-- Результаты: Группы или Пары матчей -->
-  ${isRpl ? renderRplGroupsView() : isRegions ? renderRegionsPairsView() : renderMediaCupView()}
+  ${isRpl ? renderRplGroupsView() : renderRegionsPairsView()}
 
   <!-- История комментариев церемонии -->
   ${DRAW_CTX.history.length ? `
@@ -2292,50 +2242,6 @@ function renderRegionsPairsView() {
               </div>
               <img src="${away.logo || __cliCtx.teamLogo(away.id)}" style="width:26px;height:26px;object-fit:contain" alt=""/>
             ` : '<span class="muted small">2-я лига…</span>'}
-          </div>
-        </div>`;
-      }).join('')}
-    </div>
-  </div>`;
-}
-function renderMediaCupView() {
-  const groupIds = ['A', 'B', 'C'];
-  return `
-  <div class="panel" style="margin-top:20px">
-    <div class="row sp" style="margin-bottom:14px">
-      <h3 style="margin:0;font-size:16px">👑 Групповой этап Winline Кубка Медиалиги</h3>
-      <span class="muted small">12 медиакоманд разбиваются на 3 группы по 4 команды с матчами в Москве</span>
-    </div>
-
-    <div class="draw-groups-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
-      ${groupIds.map((gid: any) => {
-        const teams = DRAW_CTX.mediaGroups[gid] || [];
-        return `
-        <div class="draw-group-box">
-          <div class="draw-group-head">
-            <span>ГРУППА ${gid}</span>
-            <span class="tag" style="background:#f0c419;color:#0d2f21;font-size:11px;font-weight:800">${teams.length}/4</span>
-          </div>
-          <div class="draw-slots-list">
-            ${[0, 1, 2, 3].map((slotIdx: any) => {
-              const tm = teams[slotIdx];
-              if (tm) {
-                return `
-                <div class="draw-slot-row filled ${slotIdx === teams.length - 1 ? 'newly-added' : ''}">
-                  <div class="draw-slot-num">${slotIdx + 1}</div>
-                  <img src="${tm.logo || __cliCtx.teamLogo(tm.id)}" style="width:24px;height:24px;object-fit:contain" alt=""/>
-                  <div style="flex:1">
-                    <div style="font-weight:700;color:var(--deep)">${__cliCtx.e(tm.name)}</div>
-                    <div style="font-size:11px;color:var(--muted)">Корзина ${slotIdx + 1}</div>
-                  </div>
-                </div>`;
-              }
-              return `
-              <div class="draw-slot-row">
-                <div class="draw-slot-num">${slotIdx + 1}</div>
-                <div class="draw-slot-empty">Слот ${slotIdx + 1} (Ожидание)</div>
-              </div>`;
-            }).join('')}
           </div>
         </div>`;
       }).join('')}
@@ -2643,7 +2549,6 @@ async function stepDraw(app: any) {
 
   const isRpl = DRAW_CTX.tourn === 'cup_rpl';
   const isRegions = DRAW_CTX.tourn === 'cup_regions';
-  const isMedia = DRAW_CTX.tourn === 'media_cup';
 
   let drawnTeam: any = null;
   let targetSlot = '';
@@ -2686,21 +2591,6 @@ async function stepDraw(app: any) {
       targetSlot = `Пара ${pairIdx + 1} (Гости)`;
       rivals = [DRAW_CTX.regionsPairs[pairIdx][0]];
     }
-
-  } else if (isMedia) {
-    const potIdx = Math.floor(DRAW_CTX.step / 4) + 1;
-    const groupOrder = ['A', 'B', 'C'];
-    targetGroup = groupOrder[DRAW_CTX.step % 3];
-    const potKey = 'pot' + potIdx;
-    const currentPot = DRAW_CTX.pots[potKey] || DRAW_CTX.pots.pot1;
-
-    if (!currentPot || !currentPot.length) return;
-    const randIdx = Math.floor(Math.random() * currentPot.length);
-    drawnTeam = currentPot.splice(randIdx, 1)[0];
-
-    DRAW_CTX.mediaGroups[targetGroup].push(drawnTeam);
-    targetSlot = `Группа ${targetGroup} (Позиция ${DRAW_CTX.mediaGroups[targetGroup].length})`;
-    rivals = DRAW_CTX.mediaGroups[targetGroup].filter((t: any) => t.id !== drawnTeam.id);
   }
 
   DRAW_CTX.step++;
@@ -2770,10 +2660,6 @@ async function stepDraw(app: any) {
       summaryText = (DRAW_CTX.regionsPairs || []).map((p: any, i: any) =>
         `<b>Пара ${i + 1}:</b> ${p[0]?.name || '?'} vs ${p[1]?.name || '?'}`
       ).join('\n');
-    } else if (isMedia) {
-      summaryText = ['A', 'B', 'C'].map((g: any) =>
-        `<b>Группа ${g}:</b> ${(DRAW_CTX.mediaGroups[g] || []).map((t: any) => t.name).join(', ')}`
-      ).join('\n');
     }
 
     const tName = isRpl ? 'Кубок России (Путь РПЛ)' : 'Кубок России (Путь Регионов)';
@@ -2816,8 +2702,6 @@ function startPostdrawFromLottery(app: any) {
 }
 function renderDrawPostStudio(app: any) {
   const isRpl = DRAW_CTX.tourn === 'cup_rpl';
-  const isRegions = DRAW_CTX.tourn === 'cup_regions';
-  const isMedia = DRAW_CTX.tourn === 'media_cup';
 
   const dialogues = getPostdrawDialogues(DRAW_CTX.tourn);
   const curIdx = Math.min(DRAW_CTX.postdrawStep, dialogues.length - 1);
@@ -2829,8 +2713,8 @@ function renderDrawPostStudio(app: any) {
 
   const hostsList = [
     { name: 'Роман Нагучев', role: 'Ведущий прямого эфира ТВ', avatar: '🎙️' },
-    { name: isMedia ? 'Герман El Classico' : 'Андрей Тихонов', role: isMedia ? 'Президент ФК Амкал' : 'Легенда Спартака и сборной', avatar: isMedia ? '👑' : '⭐' },
-    { name: isMedia ? 'Андрей Тихонов' : 'Герман El Classico', role: isMedia ? 'Легенда футбола' : 'Президент ФК Амкал', avatar: isMedia ? '⭐' : '👑' }
+    { name: 'Андрей Тихонов', role: 'Легенда Спартака и сборной', avatar: '⭐' },
+    { name: 'Герман El Classico', role: 'Президент ФК Амкал', avatar: '👑' }
   ];
 
   setHtml(app, `
@@ -3000,7 +2884,7 @@ function renderDrawPostStudio(app: any) {
   </div>
 
   <!-- Итоговые группы или пары прямо под студией -->
-  ${isRpl ? renderRplGroupsView() : isRegions ? renderRegionsPairsView() : renderMediaCupView()}
+  ${isRpl ? renderRplGroupsView() : renderRegionsPairsView()}
   `);
 
   attachPostdrawEvents(app);
@@ -3163,31 +3047,6 @@ async function applyDrawResults(app: any) {
           </p>
           <div class="row" style="justify-content:center;gap:10px">
             <a href="#/fixtures/cup" class="btn" style="background:#1b5c3f;color:#fff;font-weight:700">📅 Открыть сетку Кубка</a>
-            <button class="btn alt" data-remove-modal>Закрыть</button>
-          </div>
-        </div>
-      `);
-    } else if (DRAW_CTX.tourn === 'media_cup') {
-      const groupsPayload: any = {};
-      ['A', 'B', 'C'].forEach((gid: any) => {
-        groupsPayload[gid] = (DRAW_CTX.mediaGroups[gid] || []).map((t: any) => t.id);
-      });
-      const res = await __cliCtx.api('/admin/draw/apply-media-cup', {
-        name: 'Winline Кубок Медиалиги',
-        mode: 'groups',
-        groups: groupsPayload
-      });
-      playFanfareSound();
-      triggerConfetti(__cliCtx.$('#draw_wrap'));
-      __cliCtx.modal(`
-        <div style="text-align:center;padding:16px 8px">
-          <div style="font-size:48px;margin-bottom:8px">👑</div>
-          <h2 style="font-family:Unbounded,sans-serif;font-size:18px;margin:0 0 10px">Кубок Медиалиги сформирован!</h2>
-          <p style="font-size:14px;color:#334155;line-height:1.5;margin-bottom:18px">
-            Турнир успешно внесён в систему! Матчи медиакоманд назначены на лучших стадионах Москвы.
-          </p>
-          <div class="row" style="justify-content:center;gap:10px">
-            <a href="#/fixtures/media_cup" class="btn" style="background:#f0c419;color:#0d2f21;font-weight:800">📅 Расписание Кубка Медиалиги</a>
             <button class="btn alt" data-remove-modal>Закрыть</button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { stableHash } from "../shared_utils.ts";
 export type CommentatorTier = "top" | "grid" | "lower" | "second" | "caucasus";
 
 export interface CommentatorProfile {
@@ -444,15 +445,6 @@ export function getCommentatorById(id: string | null | undefined): CommentatorPr
   if (!id) return null;
   const k = String(id).trim().toLowerCase();
   return COMMENTATORS.find((c) => c.id === k) || null;
-}
-
-function stableHash(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return h >>> 0;
 }
 
 export interface CommentatorBooth {

@@ -1,4 +1,4 @@
-import { setHtml } from "./safe_dom.ts";
+import { escHtml, setHtml } from "./safe_dom.ts";
 import { mountTelegramBindingsWidget } from "./telegram_bindings_client.ts";
 
 declare global {
@@ -68,15 +68,6 @@ const KIND_LABELS: Array<{ id: PreviewKind; label: string; comps?: string[] }> =
   { id: "national_extended", label: "Расширенный состав", comps: ["national", "national_u21"] },
   { id: "national_final", label: "Кого вызвали (итоговый)", comps: ["national", "national_u21"] },
 ];
-
-function escHtml(v: any): string {
-  return String(v ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
 
 function formatMskTimeFromEpoch(ts: number): string {
   if (!ts) return "—";

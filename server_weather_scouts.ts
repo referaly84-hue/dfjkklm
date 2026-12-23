@@ -1,4 +1,5 @@
 import { resolveWorldLocation } from "./server_camps_tournaments.ts";
+import { clamp as clampNum } from "./shared_utils.ts";
 import fs3 from "fs";
 import path3 from "path";
 import { fileURLToPath } from "url";
@@ -1457,10 +1458,6 @@ function buildOfficialRplPots(rplTeams: any) {
 var SEASON_TEMP_CURVE = [0.0, 0.04, 0.22, 0.5, 0.76, 0.92, 1.0, 0.94, 0.72, 0.45, 0.18, 0.05];
 
 var WIND_DIRS_8 = ["\u0421", "\u0421\u0412", "\u0412", "\u042E\u0412", "\u042E", "\u042E\u0417", "\u0417", "\u0421\u0417"];
-
-function clampNum(v: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, v));
-}
 
 function round1(v: number) {
   return Math.round(v * 10) / 10;

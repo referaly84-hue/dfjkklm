@@ -261,7 +261,6 @@ export const COMPETITION_LOGOS: Record<string, string> = {
   "2lb_4": "/logos/leagues/2lb.svg",
   media: "/logos/leagues/media.svg",
   media_div2: "/logos/leagues/media.svg",
-  media_cup: "/logos/leagues/media.svg",
   friendly_match: "/logos/leagues/cup.svg",
   ligue_1: "/logos/leagues/ligue-1.svg",
   "лига 1": "/logos/leagues/ligue-1.svg",

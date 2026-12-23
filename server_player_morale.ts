@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { clamp, stableHash as rawStableHash } from "./shared_utils.ts";
 import {
   PLAYER_TALK_REQUIRED_BLOCK_ID,
   getPlayerTalkCooldownSummary,
@@ -138,18 +139,7 @@ const MOOD_META: Record<
   },
 };
 
-function clamp(n: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, n));
-}
-
-function stableHash(str: string): number {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619);
-  }
-  return (h >>> 0) % 10000;
-}
+const stableHash = (str: string): number => rawStableHash(str) % 10000;
 
 function getTransferWindowId(ctx: PlayerMoraleContext): string {
   const tw = ctx.getTransferWindowState?.();

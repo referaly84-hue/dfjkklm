@@ -1,4 +1,5 @@
 import { clearEl, setHtml } from "../safe_dom.ts";
+import { fmtNum } from "../../shared_utils.ts";
 import { renderAdminDiagnosticsTab } from '../client_diagnostics.ts';
 import { mountTelegramBindingsWidget } from '../telegram_bindings_client.ts';
 import type { AdminTabRuntime } from './admin_shared.ts';
@@ -294,7 +295,6 @@ export async function renderAdminAiSystemSettingsTab(rt: AdminTabRuntime): Promi
   }
   else if (__cliCtx.AT === 'ai') {
     setHtml(ab, '<div class="panel">Загрузка данных ИИ и ключей…</div>');
-    const fmtNum = (n: any) => Number(n || 0).toLocaleString('ru-RU');
     const fmtTime = (ms: any) => ms ? new Date(ms).toLocaleTimeString('ru-RU') : '—';
     const statusBadge = (st: any, sec: any) => {
       if (st === 'ready') return '<span class="tag" style="background:#dcfce7;color:#166534;border-color:#86efac;font-weight:700">🟢 Активен</span>';

@@ -1,3 +1,6 @@
+import { escHtml } from "../shared_utils.ts";
+export { escHtml };
+
 const BLOCKED_TAGS = new Set([
   'script',
   'iframe',
@@ -73,19 +76,6 @@ const KEY_ATTRS = [
   'data-creq',
   'data-offer'
 ];
-
-export function escHtml(v: unknown): string {
-  return String(v ?? '').replace(/[&<>"']/g, (ch) => {
-    switch (ch) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return ch;
-    }
-  });
-}
 
 export function safeUrl(raw: unknown): string {
   const s = String(raw ?? '').trim();
@@ -687,6 +677,14 @@ export function initSafeDomDelegation(): void {
       }
     }
   });
+}
+
+export function ensureStyleTag(id: string, css: string): void {
+  if (typeof document === 'undefined' || document.getElementById(id)) return;
+  const st = document.createElement('style');
+  st.id = id;
+  st.textContent = css;
+  document.head.appendChild(st);
 }
 
 initSafeDomDelegation();

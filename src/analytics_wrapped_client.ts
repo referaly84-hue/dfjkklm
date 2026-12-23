@@ -1,4 +1,5 @@
-import { setHtml } from "./safe_dom.ts";
+import { ensureStyleTag, setHtml } from "./safe_dom.ts";
+import { fmtNum } from "../shared_utils.ts";
 export {};
 
 type PeriodId = "year" | "winter" | "spring" | "summer" | "autumn";
@@ -67,11 +68,9 @@ let ACTIVE_CLEANUP: (() => void) | null = null;
 let STYLES_INJECTED = false;
 
 function ensureStyles() {
-  if (STYLES_INJECTED || typeof document === "undefined") return;
+  if (STYLES_INJECTED) return;
   STYLES_INJECTED = true;
-  const st = document.createElement("style");
-  st.id = "aw_wr_styles_v2";
-  st.textContent = `
+  ensureStyleTag("aw_wr_styles_v2", `
   /* ───── АДМИН: СТАТИСТИКА ПЛАТФОРМЫ ───── */
   .aw-wrap{display:flex;flex-direction:column;gap:14px;min-width:0;max-width:100%}
   .aw-head{
@@ -379,13 +378,7 @@ function ensureStyles() {
   .wr-teaser img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.58}
   .wr-teaser-scrim{position:absolute;inset:0;background:radial-gradient(circle at center,rgba(7,22,15,0.55) 0%,rgba(5,16,11,0.92) 85%)}
   .wr-teaser-in{position:relative;z-index:2;max-width:460px;display:flex;flex-direction:column;gap:12px;align-items:center}
-  `;
-  document.head.appendChild(st);
-}
-
-function fmtNum(n: any): string {
-  const v = Number(n || 0);
-  return Number.isFinite(v) ? v.toLocaleString("ru-RU") : "0";
+  `);
 }
 
 function relTime(ts: any): string {

@@ -1,4 +1,5 @@
 import type { Express, Response } from "express";
+import { fmtEuro } from "./shared_utils.ts";
 import { checkBankSpendingLimit } from "./server_club_bank.ts";
 
 export type TeamBonusCondition =
@@ -273,11 +274,6 @@ export const PLAYER_BONUS_CONDITIONS: Array<{
     styleBias: "attack",
   },
 ];
-
-function fmtEuro(n: number): string {
-  const v = Math.round(Number(n || 0));
-  return v < 0 ? "-€" + Math.abs(v).toLocaleString("ru-RU") : "€" + v.toLocaleString("ru-RU");
-}
 
 function pluralRu(n: number, one: string, few: string, many: string): string {
   const abs = Math.abs(Math.round(n));

@@ -1,4 +1,5 @@
 import type { Express, Request, Response } from "express";
+import { clamp } from "./shared_utils.ts";
 import {
   ensureRelationshipsStores,
   handleCoachDismissalForRelationships,
@@ -196,10 +197,6 @@ export interface CoachResignationRecord {
   date: string;
   gameDate: string;
   createdAt: number;
-}
-
-function clamp(n: number, lo: number, hi: number): number {
-  return Math.max(lo, Math.min(hi, n));
 }
 
 function isPlaceholderCoach(coach: any): boolean {
