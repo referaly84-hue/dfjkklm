@@ -1482,7 +1482,6 @@ function drawChrome() {
     ['#/', 'Главная', '🏠', 'main', true],
     ['#/table/' + navComp, 'Таблицы', '🏆', 'main', true],
     ['#/fixtures/' + navComp, 'Расписание', '📅', 'main', true],
-    ['#/guide', '📘 Новичкам', '📘', 'main', true],
   ];
   // Вкладка жеребьевки появляется у пользователей только когда админ запускает трансляцию
   if (isAdmin || isDrawLive) {

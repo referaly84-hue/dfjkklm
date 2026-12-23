@@ -283,7 +283,7 @@ function renderHomeWelcomeBanner(host: HTMLElement, helpers: GuideHelpers) {
             </p>
             <div class="guide-welcome-actions">
               <a href="${primarySection}" class="btn guide-btn-primary">📘 Открыть полный гайд</a>
-              <button type="button" class="btn alt" id="guide_banner_dismiss">Понятно, скрыть</button>
+              <button type="button" class="btn alt sm" id="guide_banner_dismiss" style="padding:4px 9px;font-size:12px">Скрыть</button>
             </div>
           </div>
         </div>
