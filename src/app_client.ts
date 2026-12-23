@@ -1321,15 +1321,28 @@ async function boot() {
     } catch {}
   }
 
-  markBooted();
   drawChrome();
   announceNewClubNotifications(S.st?.clubNotifications);
-  __cliCtx.maybeShowSeasonBreakModal();
   renderCornerEditTimer();
   if (!CORNER_TIMER_STATE.tickId) {
     CORNER_TIMER_STATE.tickId = setInterval(renderCornerEditTimer, 1000);
   }
-  route();
+  const initialRoutePromise = route();
+  try {
+    await Promise.race([
+      initialRoutePromise,
+      new Promise((resolve) => setTimeout(resolve, 1500))
+    ]);
+  } catch {}
+  await new Promise((resolve) => {
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined)));
+    } else {
+      resolve(undefined);
+    }
+  });
+  markBooted();
+  __cliCtx.maybeShowSeasonBreakModal();
 
   // Загружаем мониторинг ошибок и проверку Flyero не блокируя первый экран
   setTimeout(() => {
@@ -1622,8 +1635,9 @@ function route() {
   scrollTo(0, 0);
   let loaderCancelled = false;
   let obs: any = null;
+  const isBootingNow = document.documentElement.classList.contains('js-booting');
   const loadingTimer = setTimeout(() => {
-    if (!loaderCancelled && rSeq === ROUTE_SEQ && app && app.isConnected) {
+    if (!loaderCancelled && !isBootingNow && rSeq === ROUTE_SEQ && app && app.isConnected) {
       setHtml(app, '<div class="panel"><div class="empty">Загрузка…</div></div>');
     }
   }, 90);
@@ -1666,7 +1680,7 @@ function route() {
     login: pgLogin,
     team: __cliCtx.pgTeamStats
   };
-  Promise.resolve((R[rawPage] || pgHome)(app, a, b)).catch((x: any) => {
+  return Promise.resolve((R[rawPage] || pgHome)(app, a, b)).catch((x: any) => {
     const errMsg = x?.message || String(x || 'Сбой отрисовки раздела');
     if (rSeq === ROUTE_SEQ && app && app.isConnected) {
       setHtml(app, `<div class="panel warn">${e(errMsg)}</div>`);
