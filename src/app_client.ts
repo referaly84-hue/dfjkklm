@@ -1453,6 +1453,20 @@ async function boot() {
     });
   }
 }
+function syncScrollFade(el: Element | null | undefined) {
+  if (!(el instanceof HTMLElement)) return;
+  if (!el.dataset.scrollFadeBound) {
+    el.dataset.scrollFadeBound = '1';
+    el.addEventListener('scroll', () => syncScrollFade(el), { passive: true });
+  }
+  const max = el.scrollWidth - el.clientWidth;
+  if (max <= 4) {
+    el.classList.remove('can-scroll-left', 'can-scroll-right');
+    return;
+  }
+  el.classList.toggle('can-scroll-left', el.scrollLeft > 4);
+  el.classList.toggle('can-scroll-right', el.scrollLeft < max - 4);
+}
 function drawChrome() {
   const isDrawLive = !!(S.st?.liveDraw?.active);
   const isAdmin = S.me?.role === 'admin';
@@ -1521,6 +1535,7 @@ function drawChrome() {
         navEl.scrollLeft = right - navEl.clientWidth + 12;
       }
     }
+    syncScrollFade(navEl);
   }
 
   const displayName = S.me
@@ -3865,6 +3880,8 @@ document.addEventListener('click', (ev: any) => {
         document.body.scrollLeft = 0;
       }
     }
+    syncScrollFade(document.getElementById('nav'));
+    document.querySelectorAll('#app .tabs').forEach((tb) => syncScrollFade(tb));
   }
   var rafId: any = 0;
   var t: any;

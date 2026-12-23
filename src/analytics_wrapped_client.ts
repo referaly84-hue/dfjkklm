@@ -117,9 +117,9 @@ function ensureStyles() {
   .aw-bar-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
   .aw-bar-fill{width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#2f7d55 0%,#0d2f21 100%);min-height:4px;transition:transform .25s ease}
   .aw-bar-fill.gold{background:linear-gradient(180deg,#facc15 0%,#ca8a04 100%)}
-  .aw-bar-num{font-size:10px;font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums;line-height:1}
-  .aw-bar-lbl{font-size:9.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-  @media(max-width:520px){.aw-bar-lbl{font-size:8.5px;transform:rotate(-35deg);margin-top:4px}.aw-bars{height:126px;gap:3px;padding-bottom:16px}}
+  .aw-bar-num{font-size:10.5px;font-weight:700;color:var(--deep);font-variant-numeric:tabular-nums;line-height:1}
+  .aw-bar-lbl{font-size:10px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+  @media(max-width:520px){.aw-bar-lbl{font-size:10px;transform:rotate(-35deg);margin-top:4px}.aw-bars{height:132px;gap:3px;padding-bottom:20px}}
   .aw-prog-row{display:flex;flex-direction:column;gap:5px;margin-bottom:11px}
   .aw-prog-row:last-child{margin-bottom:0}
   .aw-prog-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-variant-numeric:tabular-nums}
