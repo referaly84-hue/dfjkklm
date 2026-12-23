@@ -1,9 +1,3 @@
-/**
- * Общая чистая логика очистки шаблонных и завышенных описаний игроков.
- * Используется и в CLI-скрипте scripts/cleanup_player_templates.mjs,
- * и в админском API POST /api/admin/database/cleanup-player-templates.
- */
-
 export const COMP_LABEL = {
   rpl: "РПЛ (игрок без статуса звезды)",
   fnl: "Первой лиги",
@@ -59,7 +53,6 @@ export function isTopLeague(comp) {
   return comp === "rpl" || comp === "national";
 }
 
-// Точные массовые хвалебные шаблоны style, найденные в базе
 export const TEMPLATE_STYLES = new Set([
   "Диспетчер центра поля с идеальным видением игры и разрезающими передачами",
   "Жесткий опорник-разрушитель, выигрывает подборы и перекрывает зоны контратак",

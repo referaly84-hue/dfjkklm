@@ -1,5 +1,3 @@
-// Transfers, foreign offers, free agents, watchlists & Transfermarkt parser
-// Extracted from server.ts (31 top-level declarations, 32 routes).
 import type { Express } from "express";
 import { checkBankSpendingLimit } from "./server_club_bank.ts";
 
@@ -78,7 +76,6 @@ function getEligibleForeignClubPool(player2: any, clubCtx?: any, db2?: any, seas
   const isUpperHalf = clubCtx ? !!clubCtx.isUpperHalf : true;
   const isRelegationOrBottom = clubCtx ? !!clubCtx.isRelegationOrBottom : false;
 
-  // В ФНЛ топ-, средние и даже крепкие зарубежные клубы никогда не приходят — только слабые команды / очень слабые лиги
   if (comp === "fnl") {
     const isFnlLeader = rank <= 3 && (avgR >= 7.25 || ga >= 6) && games >= 6;
     const fnlMaxRep = isBenchTarget
@@ -351,7 +348,7 @@ ${triggerHint ? `Контекст интереса: ${triggerHint}.\n` : ""}Тр
     scoutReport,
     seasonStats: st || null,
     status: "pending",
-    date: (/* @__PURE__ */ new Date()).toISOString()
+    date: ( new Date()).toISOString()
   };
 }
 async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any) {
@@ -362,7 +359,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
   if (!db2.scoutWatchlist || typeof db2.scoutWatchlist !== "object") db2.scoutWatchlist = {};
 
   const targetSeason = db2?.settings?.season || (typeof __srvCtx.S === "function" ? __srvCtx.S() : "2026/27");
-  // Пока трансферное окно закрыто, зарубежные клубы только следят за игроками — официальные предложения не приходят
   const transferWindowOpen = Boolean(db2?.settings?.transferWindow?.isOpen);
   const { leagueDone, fnlDone } = __srvCtx.getSeasonMatchCounts(db2, targetSeason);
   const isOfferFnl = (o: any) => {
@@ -399,7 +395,7 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
 
   const motmId = match.motm?.playerId || match.motm?.id || null;
   const now = Date.now();
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const nowIso = ( new Date()).toISOString();
   const recentRejectedCutoff = now - 21 * 864e5;
   const roundKey = `${targetSeason}:${fixture.comp}:${typeof __srvCtx.roundLabel === "function" ? __srvCtx.roundLabel(fixture) : (fixture.round || "")}`;
   const clubCtxCache = new Map<string, any>();
@@ -424,7 +420,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
     if (pid) ratingByPid.set(pid, r);
   }
 
-  // Собираем участников матча + запасных/резервистов обеих команд (чтобы слабые/средние клубы могли присматриваться и к скамейке)
   const candidatePids = new Set<string>(ratingByPid.keys());
   for (const tid of [fixture.home, fixture.away]) {
     if (!tid) continue;
@@ -470,7 +465,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
     const isUnrealPhenom = st.games >= 3 && (gaSeason >= 10 || (gaSeason / Math.max(1, st.games)) >= 3.0);
     const isBenchSpot = !didPlay || (!r?.started && Number(r?.min || 0) <= 25) || st.isBenchTarget;
 
-    // 1. Проверка на отзыв существующего висящего предложения (только если играл и провалился или просрочено)
     const pendingOffer = db2.foreignOffers.find((o: any) => (o.pid === pid || o.playerId === pid) && o.status === "pending");
     if (pendingOffer) {
       if (pendingOffer.clubMatchIndex === undefined) pendingOffer.clubMatchIndex = Math.max(0, clubDone - 1);
@@ -519,7 +513,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
       continue;
     }
 
-    // Обновляем профиль наблюдения
     watch.clubId = clubObj.id;
     watch.playerName = pObj.name;
     watch.pos = pObj.pos || "ЦП";
@@ -533,7 +526,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
     watch.saves = st.saves;
     watch.updatedAt = nowIso;
 
-    // Накопление интереса зависит от стабильности на дистанции, цены игрока, результативности (2+6 и т.п.) и места клуба в таблице
     let formDelta = 0;
     if (didPlay) {
       if ((mRating > 0 && mRating >= 8.2) || goals + assists >= 2 || isMotm) formDelta = 11;
@@ -545,24 +537,19 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
 
       if (formDelta > 0) {
         if (age <= 22) formDelta += 1;
-        // Чем выше трансферная стоимость игрока — тем пристальнее за ним следят зарубежные скауты
         if (mvMln >= 10) formDelta += 5;
         else if (mvMln >= 5) formDelta += 3;
         else if (mvMln >= 2.5) formDelta += 2;
         else if (mvMln > 0 && mvMln < 1.2 && gaSeason < 4 && (st.avgRating || 0) > 0 && st.avgRating < 7.2) {
           formDelta = Math.max(1, Math.floor(formDelta * 0.6));
         }
-        // Позиция клуба в таблице (топ-6 получает больше внимания, низ таблицы — только за реальный прорыв)
         if (clubCtx.isTopContender) formDelta += 2;
         else if (!clubCtx.isUpperHalf && mvMln < 4.0 && gaSeason < 5) formDelta = Math.max(1, formDelta - 2);
-        // Накопленный Г+П (например, 2+6) и аномальные серии
         if (gaSeason >= 6) formDelta += 3;
         if (isUnrealPhenom) formDelta += 8;
-        // 1–2 первых матча не разгоняют интерес сразу
         if (st.games <= 2 && !isUnrealPhenom) formDelta = Math.min(formDelta, 9);
       }
     } else if (isBenchSpot && st.isBenchTarget && mvMln >= 1.2 && age >= 19 && age <= 27 && clubDone >= 8 && (!clubCtx.isFnl || Number(clubCtx?.rank || 10) <= 8)) {
-      // Очень умеренный интерес только к действительно ценным игрокам, засидевшимся в запасе на длинной дистанции (от 8 туров)
       formDelta = clubCtx.isFnl ? 2 : (age <= 23 ? 5 : 4);
     }
     watch.heat = Math.max(0, Math.min(100, Math.round((watch.heat || 0) + formDelta)));
@@ -573,7 +560,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
     const eligibleBenchPool = getEligibleForeignClubPool(pObj, clubCtx, db2, { ...st, isBenchTarget: true });
     const eligibleWildcardPool = getEligibleForeignClubPool(pObj, clubCtx, db2, { ...st, isWildcard: true });
 
-    // 2. Обновляем каждого текущего зарубежного наблюдателя за этим игроком
     const survivingWatchers: any[] = [];
     for (const wItem of watchers) {
       const wClub = __srvCtx.FOREIGN_CLUBS.find((c: any) => c.id === wItem.clubId);
@@ -687,7 +673,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
     }
     watch.watchedClubs = survivingWatchers;
 
-    // 3. Добавление НОВЫХ наблюдателей: 1 хороший матч НЕ вызывает интерес — нужна стабильная игра на дистанции (от 4+ матчей, кроме аномалий 10+10) + учёт цены трансфера
     const isFnl = !!clubCtx.isFnl;
     const maxWatchersThisPlayer = isFnl
       ? __srvCtx.MAX_WATCHERS_PER_FNL_PLAYER
@@ -722,7 +707,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
       (!isFnl ? clubCtx.rank <= 10 : clubCtx.rank <= 8) &&
       Math.random() < (isFnl ? 0.01 : 0.035);
 
-    // Редкие реалистичные скаутские истории («в очень редкие моменты»): крепкие рабочие игроки и ротация из любого клуба (строго не за 1 матч)
     const canAddWildcardWatcher = !canAddFormWatcher && !canAddBenchWatcher && (
       (didPlay && st.games >= (isFnl ? 7 : 6) && st.minutes >= (isFnl ? 420 : 320) && mRating >= 6.65 && st.avgRating >= (isFnl ? 6.80 : 6.65) && age <= 29 && Math.random() < (isFnl ? 0.005 : 0.012)) ||
       (clubDone >= (isFnl ? 10 : 8) && st.games >= 3 && st.games <= 6 && age >= 19 && age <= 26 && mvMln >= (isFnl ? 0.25 : 0.65) && Math.random() < (isFnl ? 0.004 : 0.008))
@@ -768,7 +752,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
 
     __srvCtx.syncWatchSummary(watch);
 
-    // 4. Проверка готовности каждого наблюдателя сделать официальное предложение (только при открытом трансферном окне)
     const activeLeagueRateBlocked = isFnl ? fnlLeagueRateBlocked : leagueRateBlocked;
     if (!transferWindowOpen || activeLeagueRateBlocked || !watch.watchedClubs.length) continue;
 
@@ -981,7 +964,6 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
     offer.autoLeagueMatchIndex = isCandFnl ? fnlDone : leagueDone;
     offer.clubMatchIndex = cand.clubDone;
 
-    // Убираем из списка наблюдателей только этот клуб, остальные (если следят за игроком) остаются!
     cand.watch.watchedClubs = __srvCtx.normalizeWatchClubs(cand.watch).filter((x: any) => x.clubId !== cand.watchedClub.id);
     if (!cand.watch.watchedClubs.length) {
       cand.watch.heat = 10;
@@ -1030,7 +1012,7 @@ async function checkForeignInterestAfterMatch(db2: any, match: any, fixture: any
 }
 function executeForeignOfferTransfer(db2: any, offer: any, opts?: { comment?: string }) {
   const comment = opts?.comment;
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const nowIso = ( new Date()).toISOString();
   if (!Array.isArray(db2.transfers)) db2.transfers = [];
   const linkedTransfer = db2.transfers.find((t: any) => t.foreignOfferId === offer.id || t.id === "tr_" + offer.id);
 
@@ -1221,7 +1203,7 @@ function respondToForeignOffer(db2: any, offerId: string, action: string, tid?: 
     throw new Error("Неизвестное действие по зарубежному предложению");
   }
 
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const nowIso = ( new Date()).toISOString();
   if (!Array.isArray(db2.transfers)) db2.transfers = [];
   const linkedTransfer = db2.transfers.find((t: any) => t.foreignOfferId === offer.id || t.id === "tr_" + offer.id);
 
@@ -1519,7 +1501,7 @@ function executeTransferIfBothApproved(t: any) {
   if (clubOk && adminOk) {
     const buyer = __srvCtx.team(t.to);
     const buyerName = buyer?.name || t.toName || "\u043A\u043B\u0443\u0431";
-    const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+    const nowIso = ( new Date()).toISOString();
     if (!isTransferWindowOpen()) {
       t.status = "scheduled";
       t.scheduledForNextWindow = true;
@@ -1709,7 +1691,7 @@ function executeTransferIfBothApproved(t: any) {
 }
 function finalizeApprovedTransferRequest(r: any) {
   const buyer = __srvCtx.team(r.clubId);
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const nowIso = ( new Date()).toISOString();
   const feeAmt = resolveSafeFeeAmount(r);
   const isMand = !!(r.mandatoryBuyoutOnRplRetention || r.transferType === "loan_mandatory_rpl");
   if (!Array.isArray(__srvCtx.db.transfers)) __srvCtx.db.transfers = [];
@@ -2942,7 +2924,7 @@ __srvCtx.app.post("/api/club/transfer/respond", __srvCtx.needClub, (req: any, re
   }
   if (action === "approve") {
     t.clubApproval = "approved";
-    t.clubRespondedAt = (/* @__PURE__ */ new Date()).toISOString();
+    t.clubRespondedAt = ( new Date()).toISOString();
     if (comment) t.clubComment = String(comment).slice(0, 200);
     const executed = executeTransferIfBothApproved(t);
     const isScheduled = t.status === "scheduled";
@@ -3547,7 +3529,6 @@ function parseTransfermarktHtmlSquad(html: string): {
   if (!itemTables.length) return { clubName, clubCountry, coachName, players: [] };
 
   const extractFlagsFromTd = (tdHtml: string): string[] => {
-    // Skip current-club cells on national team pages so club's league flag isn't mistaken for player's citizenship
     if (/\/verein\/\d+|tiny_wappen|club_logo/i.test(tdHtml)) return [];
     const found: string[] = [];
     const flagMatches = [
@@ -3581,14 +3562,12 @@ function parseTransfermarktHtmlSquad(html: string): {
     const topRows = __srvCtx.extractTopLevelTableRows(tblHtml);
     for (const rowHtml of topRows) {
       if (!/hauptlink|\/profil\/spieler\/\d+/i.test(rowHtml)) continue;
-      // Ignore header rows
       if (/<th\b/i.test(rowHtml) && !/<td\b/i.test(rowHtml)) continue;
 
       const numMatch = rowHtml.match(/<div[^>]*class=["'][^"']*rn_nummer[^"']*["'][^>]*>([\s\S]*?)<\/div>/i);
       const numVal = numMatch ? parseInt(__srvCtx.stripTagsText(numMatch[1]), 10) : NaN;
       const number = Number.isFinite(numVal) && numVal > 0 && numVal <= 99 ? numVal : null;
 
-      // Extract player name from the first hauptlink cell (or player profile anchor), stripping mobile duplicates & images
       let rawName = "";
       const hauptTdMatch = rowHtml.match(/<td[^>]*class=["'][^"']*hauptlink[^"']*["'][^>]*>([\s\S]*?)<\/td>/i);
       if (hauptTdMatch) {
@@ -3757,7 +3736,6 @@ function parseTransfermarktPastedText(raw: string, fallbackPlainText?: string): 
     }
   }
 
-  // 1) Однострочные табличные / TSV / CSV строки ("35\tИгорь Акинфеев\tВратарь\t08.04.1986\tРоссия...")
   for (const line of rawLines) {
     const cols = line.includes("\t")
       ? line.split("\t").map((x) => x.trim()).filter(Boolean)
@@ -3793,8 +3771,6 @@ function parseTransfermarktPastedText(raw: string, fallbackPlainText?: string): 
     }
   }
 
-  // 2) Многострочный / гибридный текст со страницы Transfermarkt (Ctrl+A -> Ctrl+C),
-  // где имя на отдельной строке, а позиция (или "Позиция\tДата\tКлуб\tЦена") на следующей строке!
   if (outPlayers.length < 3) {
     outPlayers.length = 0;
     const expandedTokens: string[] = [];
@@ -3833,7 +3809,6 @@ function parseTransfermarktPastedText(raw: string, fallbackPlainText?: string): 
         }
       }
       if (candidateNames.length) {
-        // Prefer full name over abbreviated mobile name ("У. Симон")
         const nonAbbrev = candidateNames.find((cn) => !__srvCtx.tmInitialSurnameInfo(cn)?.isAbbrev);
         name = nonAbbrev || candidateNames[0];
       }
@@ -3904,7 +3879,6 @@ __srvCtx.app.post("/api/admin/transfermarkt/parse", __srvCtx.admin, async (req: 
     };
     let parsedPlayers: any[] = [];
 
-    // 0) Ручной ввод HTML или скопированной таблицы с Transfermarkt
     if (usedManualInput) {
       const manual = parseTransfermarktPastedText(rawInput || rawText, rawText);
       if (manual.players.length > 0) {
@@ -3919,7 +3893,6 @@ __srvCtx.app.post("/api/admin/transfermarkt/parse", __srvCtx.admin, async (req: 
       }
     }
 
-    // 1) Попытка прямого HTML-парсинга Transfermarkt
     if (!usedManualInput) {
       try {
         let targetUrl = validTmUrl ? toTransfermarktKaderUrl(validTmUrl) : "";
@@ -3980,11 +3953,9 @@ __srvCtx.app.post("/api/admin/transfermarkt/parse", __srvCtx.admin, async (req: 
           }
         }
       } catch {
-        // Fallback smoothly to grounded search below
       }
     }
 
-    // Если прямой парсинг/вставка дал латинские имена или не содержит гражданств у части/всех игроков клуба — аккуратно дополним/переведём профили (с мягким отказом без ошибки при квоте)
     const cleanResolvedClubCountry = __srvCtx.normalizeTmCountry(clubInfo.country || "");
     if (isNationalTarget && cleanResolvedClubCountry) {
       parsedPlayers = parsedPlayers.map((p) => ({
@@ -4055,12 +4026,10 @@ __srvCtx.app.post("/api/admin/transfermarkt/parse", __srvCtx.admin, async (req: 
             });
           }
         } catch {
-          // keep parsed HTML/pasted data as-is without failing manual mode
         }
       }
     }
 
-    // 2) Автоматический поиск с Google Search Grounding (Gemini), если прямой доступ к Transfermarkt заблокирован или URL не дал таблицу
     if (!usedManualInput && parsedPlayers.length < 5) {
       if (!__srvCtx.hasLLM()) {
         return __srvCtx.fail(res, "Transfermarkt ограничил прямой запрос сервера, а ключ нейросети не настроен. Вставьте HTML или скопированную таблицу с сайта вручную в окне импорта.");
@@ -4799,7 +4768,7 @@ __srvCtx.app.post("/api/admin/transfer/direct", __srvCtx.admin, (req: any, res: 
     adminApproval: "approved",
     clubApproval: isRplToRpl && !force ? "pending" : "approved",
     clubApprovedBy: fromTeamId,
-    date: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+    date: ( new Date()).toISOString().slice(0, 10),
     gameDate: gameNow,
     at: Date.now(),
     byAdmin: true
@@ -5034,7 +5003,7 @@ __srvCtx.app.post("/api/club/transfer-request", __srvCtx.needClub, async (req: a
       status: "pending",
       aiVerdict: null,
       gameDate: gameNowEuro,
-      createdAt: (/* @__PURE__ */ new Date()).toISOString()
+      createdAt: ( new Date()).toISOString()
     };
     createdRequests.push(reqObj);
   }

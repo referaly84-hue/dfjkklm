@@ -915,7 +915,6 @@ ${items}
 export function registerSeoRoutes(ctx: SeoServerContext) {
   const { app } = ctx;
 
-  // Dynamic robots.txt explicitly welcoming search engines and AI bots
   app.get("/robots.txt", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(ctx, req);
     let host = "";
@@ -990,7 +989,6 @@ export function registerSeoRoutes(ctx: SeoServerContext) {
     res.send(lines.join("\n"));
   });
 
-  // Dynamic sitemap.xml generated from live database
   app.get("/sitemap.xml", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(ctx, req);
     const urls = buildSitemapEntries(ctx, baseUrl);
@@ -1015,7 +1013,6 @@ ${body}
     res.send(xml);
   });
 
-  // AI/LLM-friendly site summaries (llms.txt standard)
   app.get("/llms.txt", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(ctx, req);
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
@@ -1030,7 +1027,6 @@ ${body}
     res.send(buildLlmsTxt(ctx, baseUrl, true));
   });
 
-  // Live RSS feed of finished match results
   app.get("/rss.xml", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(ctx, req);
     res.setHeader("Content-Type", "application/rss+xml; charset=utf-8");
@@ -1038,7 +1034,6 @@ ${body}
     res.send(buildRssXml(ctx, baseUrl));
   });
 
-  // Clean web app manifest
   app.get("/site.webmanifest", (_req: Request, res: Response) => {
     res.setHeader("Content-Type", "application/manifest+json; charset=utf-8");
     res.setHeader("Cache-Control", "public, max-age=86400");
@@ -1058,7 +1053,6 @@ ${body}
     });
   });
 
-  // IndexNow verification file route (supports Yandex & Bing IndexNow)
   app.get(/^\/([a-zA-Z0-9-]{8,128})\.txt$/, (req: Request, res: Response, next) => {
     const cfg = getSeoConfig(ctx);
     const requestedKey = req.params[0];
@@ -1070,7 +1064,6 @@ ${body}
     return next();
   });
 
-  // Ensure /og-cover.webp is always served reliably
   app.get(DEFAULT_OG_IMAGE_PATH, (_req: Request, res: Response, next) => {
     const distFile = path.join(ctx.distDir, "og-cover.webp");
     const pubFile = path.join(ctx.publicDir, "og-cover.webp");
@@ -1082,7 +1075,6 @@ ${body}
     return next();
   });
 
-  // SEO Audit endpoint (public-safe summary, no secrets)
   app.get("/api/seo/audit", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(ctx, req);
     const cfg = getSeoConfig(ctx);
@@ -1125,7 +1117,6 @@ ${body}
     });
   });
 
-  // Admin IndexNow ping (pushes fresh URLs to Yandex & Bing)
   app.post("/api/admin/seo/indexnow", ctx.requireAdmin, async (req: Request, res: Response) => {
     try {
       const cfg = getSeoConfig(ctx);
@@ -1186,7 +1177,6 @@ ${body}
     }
   });
 
-  // SSR Landing: /guide and /guide/:section
   const handleGuide = (req: Request, res: Response) => {
     const rawSec = String(req.params.section || "start").toLowerCase().trim();
     const secKey = GUIDE_SECTIONS[rawSec] ? rawSec : "start";
@@ -1258,7 +1248,6 @@ ${body}
   app.get("/guide", handleGuide);
   app.get("/guide/:section", handleGuide);
 
-  // SSR Landing: /faq
   app.get("/faq", (req: Request, res: Response) => {
     const html = renderStaticPage(ctx, req, {
       canonicalPath: "/faq",
@@ -1302,7 +1291,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /about (Экспертность, Оригинальность, E-E-A-T / ЭПОС)
   app.get("/about", (req: Request, res: Response) => {
     const stats = getStatsSnapshot(ctx);
     const appVer = ctx.getAppVersion?.() || "1.0.1";
@@ -1365,7 +1353,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /predictions
   app.get("/predictions", (req: Request, res: Response) => {
     const stats = getStatsSnapshot(ctx);
     const html = renderStaticPage(ctx, req, {
@@ -1413,7 +1400,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /leagues
   app.get("/leagues", (req: Request, res: Response) => {
     const stats = getStatsSnapshot(ctx);
     const cards = stats.comps
@@ -1464,7 +1450,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /leagues/:compId
   app.get("/leagues/:compId", (req: Request, res: Response) => {
     const compId = String(req.params.compId || "").trim();
     const stats = getStatsSnapshot(ctx);
@@ -1543,7 +1528,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /clubs
   app.get("/clubs", (req: Request, res: Response) => {
     const stats = getStatsSnapshot(ctx);
     const q = String(req.query.q || "").trim().toLowerCase();
@@ -1593,7 +1577,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /club/:teamId
   app.get("/club/:teamId", (req: Request, res: Response) => {
     const teamId = String(req.params.teamId || "").trim();
     const stats = getStatsSnapshot(ctx);
@@ -1707,7 +1690,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /stadiums
   app.get("/stadiums", (req: Request, res: Response) => {
     const stadiums = safeStadiums(ctx)
       .slice()
@@ -1748,7 +1730,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // SSR Landing: /stadium/:id
   app.get("/stadium/:id", (req: Request, res: Response) => {
     const id = String(req.params.id || "").trim();
     const stadium = safeStadiums(ctx).find((st: any) => st.id === id);
@@ -1822,7 +1803,6 @@ ${body}
     res.status(200).send(html);
   });
 
-  // Register growth, comparison, Telegram landing, promo hub, dynamic PNG OG cards, and AI profile JSON
   registerGrowthSeoRoutes({
     app,
     db: ctx.db,
@@ -1843,7 +1823,6 @@ ${body}
     tgChatUrl: TG_CHAT_URL,
   });
 
-  // SSR Injection for root "/" with bounded in-memory template + HTML + gzip cache
   const ROOT_CACHE_TTL_MS = 15_000;
   const TEMPLATE_STAT_TTL_MS = 5_000;
   const ROOT_CACHE_MAX_ENTRIES = 16;

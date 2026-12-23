@@ -181,7 +181,6 @@ async function ensureAdsgramSdkLoaded(
   }
 
   adsgramLoadInFlight = (async () => {
-    // 1. Wait briefly if initial <head> script or its fallback is still downloading
     if (window.__ADSGRAM_SDK_STATE__ === 'loading' || (window.__ADSGRAM_FALLBACK_STARTED__ && window.__ADSGRAM_SDK_STATE__ === 'error')) {
       const waitStart = Date.now();
       while (Date.now() - waitStart < 1200) {
@@ -205,7 +204,6 @@ async function ensureAdsgramSdkLoaded(
 
     const cdnReason = window.__ADSGRAM_SDK_STATE__ === 'error' || window.__ADSGRAM_SDK_STATE__ === 'error_all' ? 'head_onerror' : 'head_timeout';
 
-    // 2. Fallback immediately to same-origin pre-warmed SDK proxy (/api/ads/sdk.js)
     const proxyRes = await loadScriptOnce('/api/ads/sdk.js', 4500);
     if (proxyRes.ok) {
       if (!isAdsgramReady(requireTaskElement)) {
@@ -469,10 +467,6 @@ function hasAdsgramTelegramLaunchParams(): boolean {
   return false;
 }
 
-/**
- * Executes an Adsgram ad block (Rewarded, Interstitial int-*, or Task task-*)
- * strictly matching the official Adsgram SDK docs.
- */
 export async function runAdsgramBlock(
   blockKey: string,
   title: string,
@@ -488,8 +482,6 @@ export async function runAdsgramBlock(
   const adminTestParam = opts?.isAdminTest ? { isAdminTest: true } : {};
   const extraParams = opts?.extraStartParams && typeof opts.extraStartParams === 'object' ? opts.extraStartParams : {};
 
-  // Adsgram SDK throws a noisy alert/console error (AdsgramError: Unable to retrieve launch parameters...)
-  // whenever invoked outside Telegram Mini App without valid launch parameters.
   if (!hasAdsgramTelegramLaunchParams()) {
     api('/ads/client-event', {
       blockKey,
@@ -513,7 +505,6 @@ export async function runAdsgramBlock(
     try { activeController?.destroy?.(); } catch {}
   });
 
-  // Start SDK load and server session creation in parallel to save round-trip time
   const sdkPreloadPromise = ensureAdsgramSdkLoaded(false);
   let session: any;
   try {
@@ -700,7 +691,6 @@ export async function runAdsgramBlock(
             }
           };
 
-          // Attach ALL listeners BEFORE appending to live DOM so synchronous connectedCallback events are never missed.
           taskEl.addEventListener('reward', async () => {
             taskEventSeen = true;
             stopTaskPoll();
@@ -800,7 +790,6 @@ export async function runAdsgramBlock(
 
           mountBox.appendChild(taskEl);
 
-          // Hide loading indicator once <adsgram-task> renders its card height
           let pollChecks = 0;
           taskRenderPoll = setInterval(() => {
             pollChecks += 1;
@@ -821,7 +810,6 @@ export async function runAdsgramBlock(
             }
           }, 200);
 
-          // Watchdog if Task neither renders nor emits an error event
           const watchdogMs = tgInitData ? 17000 : 2200;
           watchdogTimer = setTimeout(() => {
             stopTaskPoll();
@@ -951,7 +939,6 @@ export async function runAdsgramBlock(
       tooLongSessionHit = true;
     };
 
-    // Track real ad click / external transition while Adsgram overlay is open
     let restoreLinkHooks = () => {};
     if (requiresClick && typeof window !== 'undefined') {
       const onWinBlur = () => {

@@ -1,5 +1,3 @@
-/* Модуль предматчевых премиальных команде и индивидуальных премий игрокам */
-
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {

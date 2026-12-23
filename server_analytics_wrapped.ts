@@ -1,4 +1,3 @@
-/* Статистика платформы (живые пользователи, бот, рассылки, прогнозы, реклама) и персональные «Итоги» (год / зима / весна / лето / осень) */
 import type { Express, Request, Response } from "express";
 
 export type WrappedPeriodId = "year" | "winter" | "spring" | "summer" | "autumn";
@@ -118,24 +117,24 @@ function getPeriodRange(period: WrappedPeriodId, year: number): {
   months: Array<{ y: number; m: number; label: string; fullLabel: string; key: string }>;
 } {
   let sy = year;
-  let sm = 0; // 0-indexed
+  let sm = 0;
   let ey = year;
   let em = 11;
 
   if (period === "winter") {
     sy = year - 1;
-    sm = 11; // Dec previous year
+    sm = 11;
     ey = year;
-    em = 1; // Feb current year
+    em = 1;
   } else if (period === "spring") {
-    sm = 2; // Mar
-    em = 4; // May
+    sm = 2;
+    em = 4;
   } else if (period === "summer") {
-    sm = 5; // Jun
-    em = 7; // Aug
+    sm = 5;
+    em = 7;
   } else if (period === "autumn") {
-    sm = 8; // Sep
-    em = 10; // Nov
+    sm = 8;
+    em = 10;
   }
 
   const startDate = new Date(Date.UTC(sy, sm, 1, 0, 0, 0, 0));
@@ -515,7 +514,6 @@ function buildClubLeaderboards(
 }
 
 export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrappedContext) {
-  /* ───────────────────── 1. АДМИН: НАСТРОЙКИ ЗАПУСКА ИТОГОВ ───────────────────── */
   app.get("/api/admin/wrapped/config", ctx.admin, (_req: Request, res: Response) => {
     const db = ctx.getDb();
     res.json({
@@ -555,7 +553,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
     }
   });
 
-  /* ───────────────────── 2. АДМИН: СТАТИСТИКА ПЛАТФОРМЫ И БОТА ───────────────────── */
   app.get("/api/admin/platform-stats", ctx.admin, (_req: Request, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -574,7 +571,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       const { manualLineupsByTeam, transfersByTeam, friendliesByTeam, predsByActor, interviewsByActor } =
         buildClubLeaderboards(db, ctx, seasonFxList);
 
-      // Telegram club links
       const tgLinksByTeam = new Map<string, string[]>();
       const linkedTgIds = new Set<string>();
       for (const [k, tid] of Object.entries(db.telegramClubLinks || {}) as [string, string][]) {
@@ -587,7 +583,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         }
       }
 
-      // Live online map
       const onlineTeamIds = new Set<string>();
       const onlinePages = new Map<string, number>();
       let onlineClubs = 0;
@@ -622,7 +617,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         onlinePages.set(label, (onlinePages.get(label) || 0) + 1);
       }
 
-      // Sessions
       const sessionsByTeam = new Map<string, { count: number; lastAt: number }>();
       let totalSessions = 0;
       let activeSessions24h = 0;
@@ -638,7 +632,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         }
       }
 
-      // Telegram users & Bot health
       const tgEntries = Object.entries(db.telegramUsers || {}) as [string, any][];
       const uniqueTg = new Map<string, any>();
       for (const [key, u] of tgEntries) {
@@ -699,7 +692,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       const botActive = Math.max(0, botTotal - botBlocked);
       const botDeliveryPct = botTotal > 0 ? Math.round((botActive / botTotal) * 100) : 100;
 
-      // Broadcasts / Admin bot messages
       const botMessages: any[] = Array.isArray(db.telegramAdminMessages) ? db.telegramAdminMessages : [];
       let totalBotSent = 0;
       let totalBotFailed = 0;
@@ -709,7 +701,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       }
       const lastBroadcast = botMessages[0] || null;
 
-      // Clubs & live owners
       const leagueBuckets = new Map<string, { label: string; total: number; owned: number; active7d: number; online: number }>();
       let clubsOwned = 0;
       let clubsActive24h = 0;
@@ -781,7 +772,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       }
       ownerRows.sort((a, b) => b.score - a.score || (b.lastSeenAt || 0) - (a.lastSeenAt || 0));
 
-      // 14-day activity timeline
       const timelineKeys: string[] = [];
       for (let i = 13; i >= 0; i--) {
         timelineKeys.push(dayKey(now - i * h24));
@@ -813,7 +803,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         if (lv && !lv.aiGenerated) bumpTimeline(toMs(lv?.at), "lineups");
       }
 
-      // Matches & Goals
       let fxDone = 0;
       let fxLive = 0;
       let fxScheduled = 0;
@@ -847,7 +836,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       }
       const avgGoals = fxDone > 0 ? Math.round((totalGoals / fxDone) * 100) / 100 : 0;
 
-      // Predictions totals
       const allPreds: any[] = Array.isArray(db.predictions) ? db.predictions : [];
       let predWon = 0;
       let predLost = 0;
@@ -870,7 +858,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       const predSettled = predWon + predLost;
       const predAccuracyPct = predSettled > 0 ? Math.round((predWon / predSettled) * 100) : 0;
 
-      // Ads & Flyero
       let adsCompleted = 0;
       let adsApproved = 0;
       let adsDeclined = 0;
@@ -890,7 +877,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       const flyeroEntries = Object.values(db.flyeroPasses || {}) as any[];
       const flyeroActive = flyeroEntries.filter((x) => Number(x?.expiresAt || 0) > now).length;
 
-      // Health score (0–100)
       const ownedPct = allTeams.length > 0 ? Math.round((clubsOwned / allTeams.length) * 100) : 0;
       const activeOfOwnedPct = clubsOwned > 0 ? Math.round((clubsActive7d / clubsOwned) * 100) : 0;
       const healthScore = Math.min(100, Math.round(
@@ -1007,7 +993,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
     }
   });
 
-  /* ───────────────────── 3. ЛИЧНЫЕ ИТОГИ (ГОД / ЗИМА / ВЕСНА / ЛЕТО / ОСЕНЬ) ───────────────────── */
   app.get("/api/wrapped/me", async (req: Request, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -1015,7 +1000,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       const isAdmin = me?.role === "admin";
       const cfg = getWrappedConfig(db);
 
-      // Regular users cannot see Wrapped while hidden by admin
       if (!cfg.enabled && !isAdmin) {
         const pm = PERIOD_META[cfg.activePeriod];
         return res.json({
@@ -1036,14 +1020,12 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
       const allFixtures: any[] = Array.isArray(db.fixtures) ? db.fixtures : [];
       const seasonFxList: any[] = ctx.seasonFx() || [];
 
-      // Admin can preview any period/year; regular users get the launched period/year
       const periodId = isAdmin && req.query.period ? normalizePeriod(req.query.period) : cfg.activePeriod;
       const reqYearNum = isAdmin && req.query.year ? Number(req.query.year) : cfg.year;
       const year = Number.isFinite(reqYearNum) && reqYearNum >= 2024 && reqYearNum <= 2035 ? Math.round(reqYearNum) : cfg.year;
       const pMeta = PERIOD_META[periodId];
       const range = getPeriodRange(periodId, year);
 
-      // Choose fixtures matching the requested period range across all fixtures
       const allPeriodDone = allFixtures.filter((f) => f && f.status === "done" && fixtureInRange(f, range));
       const useFallbackSeason = allPeriodDone.length === 0;
       const scopedFixtures = useFallbackSeason ? seasonFxList : allFixtures.filter((f) => f && fixtureInRange(f, range));
@@ -1105,7 +1087,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         : 0;
       const interviewsCount = interviewsByActor.get(targetActorKey) || 0;
 
-      // League benchmarks for the period
       const periodDone = scopedFixtures.filter((f) => f && f.status === "done");
       const leagueGoals = periodDone.reduce((s, f) => s + (Number(f.hg) || 0) + (Number(f.ag) || 0), 0);
       const leagueAvgGoals = periodDone.length > 0 ? Math.round((leagueGoals / periodDone.length) * 100) / 100 : 0;
@@ -1130,7 +1111,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         transfersCount = transfersByTeam.get(targetTeam.id) || 0;
         friendliesCount = friendliesByTeam.get(targetTeam.id) || 0;
 
-        // Top scorers & best rated players in period matches
         const matchIds = rec.doneFixtures.filter((f) => !f.tech && f.id).slice(-40).map((f) => f.id);
         if (matchIds.length) {
           try { await ctx.ensureMatches(matchIds); } catch {}
@@ -1253,7 +1233,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         };
       }
 
-      // Dynamic archetype title
       let archetype = {
         tag: "Хранитель трибун",
         title: "Голос живой лиги",
@@ -1309,7 +1288,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         };
       }
 
-      // Earned real achievements / medals
       const achievements: Array<{ title: string; detail: string; code: string }> = [];
       if (club) {
         if (club.bestWinStreak >= 3) achievements.push({ code: "streak", title: "Горячая серия", detail: `${club.bestWinStreak} побед подряд` });
@@ -1331,7 +1309,6 @@ export function registerAnalyticsWrappedRoutes(app: Express, ctx: AnalyticsWrapp
         achievements.push({ code: "press", title: "Звезда микст-зоны", detail: `${interviewsCount} интервью` });
       }
 
-      // Concise editorial insights
       const insights: string[] = [];
       if (club && club.played > 0) {
         const cmp = club.avgGoalsFor >= leagueAvgGoals ? "выше среднего по лиге" : "осторожнее среднего по лиге";

@@ -717,7 +717,6 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
   const geo = isAwayOrTravelFixture(ctx, f, tid);
   const myTeam = ctx.team(tid);
   const comp = String(myTeam?.comp || f?.comp || "rpl");
-  // Realistic euro pricing at ~105 ₽ = €1; lower/media leagues have smaller delegations (~0.45 factor)
   const scaleFactor = comp === "rpl" || comp === "fnl" ? 1 : 0.45;
   const dist = geo.distKm;
   const isSameCity = dist < 70;
@@ -749,7 +748,6 @@ export function buildLogisticsCatalog(ctx: AwayLogisticsServerContext, f: any, t
       ? "Регулярный рейс с общей регистрацией, зависит от текущей метео- и воздушной обстановки."
       : "Регулярный перелёт (эконом-блок ~30 мест и багаж), стандартное оформление в терминале.";
 
-  // Real-world calibrated prices for ~30 person round-trip delegation (1 € ≈ 105 ₽)
   const busCost = roundMoney((600 + dist * 1.7) * scaleFactor);
   const trainPlatzCost = roundMoney((950 + Math.min(dist, 2000) * 1.0 + Math.max(0, dist - 2000) * 0.45) * scaleFactor);
   const trainCoupeCost = roundMoney((1600 + Math.min(dist, 2000) * 1.7 + Math.max(0, dist - 2000) * 0.75) * scaleFactor);
@@ -1547,7 +1545,6 @@ export const AWAY_LOGISTICS_EVAL_GUIDE = `При оценке выездной �
 - проживание, питание, медаппаратуру (крио, NormaTec), режим и атмосферу (казарма, командный ужин, медиа-влог, приезд семей);
 - трансфер к арене, предматчевую тренировку, доп. сервисы, экипировку, поручение руководства, наличие/устранение дорожных накладок и погоду.`;
 
-
 function persistLogisticsEvaluation(
   ctx: AwayLogisticsServerContext,
   f: any,
@@ -1680,9 +1677,6 @@ export async function ensureFixtureLogisticsAiImpact(
   if (changed) ctx.save();
 }
 
-/**
- * Used by computePlayerFatigue, computeLightMatchProfile, buildCtx, and buildUser in server.ts.
- */
 export function getAwayLogisticsMatchImpact(
   ctx: AwayLogisticsServerContext,
   f: any,

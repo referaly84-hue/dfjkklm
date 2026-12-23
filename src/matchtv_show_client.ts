@@ -1,5 +1,3 @@
-/* Студийная программа «ТВ»: главная страница с 3 последними выпусками и экспертами, а при нажатии — удобный журнальный репортаж */
-
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {
@@ -756,7 +754,6 @@ function formatProseHtml(e: (s: any) => string, text: string): string {
   if (explicitParts.length > 1) {
     return explicitParts.map((p) => `<p>${e(p)}</p>`).join("");
   }
-  // Для длинных развёрнутых реплик разбиваем текст на удобные абзацы по 2–3 предложения
   const sentences = clean.match(/[^.!?]+[.!?]+(?:\s|$)/g);
   if (sentences && sentences.length >= 4 && clean.length >= 220) {
     const chunkSize = sentences.length >= 7 ? 3 : 2;
@@ -808,8 +805,6 @@ async function renderMatchTvPage(appEl: HTMLElement) {
   let data = await api("/tv/current").catch((err: any) => ({ ok: 0, error: err?.message || "Ошибка загрузки" }));
   if (!appEl.isConnected) return;
 
-  // На главной вкладке «ТВ» сначала открыт список из 3 последних выпусков и экспертов;
-  // сам репортаж открывается только при нажатии на выпуск.
   let openedEp: any = null;
   let reportTab: "text" | "predictions" = "text";
   let actFilter: number | "all" = "all";

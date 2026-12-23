@@ -1,5 +1,3 @@
-// Leaders & statistics page (pgLeaders)
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { setHtml } from "./safe_dom.ts";
 export function registerClientLeaders(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -550,7 +548,6 @@ async function pgLeaders(app: any, reqTab?: any, reqComp?: any) {
           </div>`;
       }
 
-      // Legionnaires tab
       if (isAllRounds) {
         const legCandidates = rows
           .map((r: any) => ({ ...r, effLegPct: r.legionSharePct ?? r.rosterLegionPct, effLegIsRoster: r.legionSharePct == null && r.rosterLegionPct != null }))

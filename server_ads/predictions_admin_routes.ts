@@ -62,13 +62,11 @@ import {
 } from './predictions_national_logic.ts';
 
 export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServerContext) {
-  // ─── Predictions Tab & Coin Economy ───────────────────────────────────────────
   app.get('/api/predictions', (req: any, res) => {
     const db = ctx.getDb();
     const season = ctx.S();
     const now = Date.now();
 
-    // Ensure any recently finished matches settle pending predictions (only scan fixtures that actually have pending bets)
     const pendingFixIds = new Set<string>();
     for (const p of Array.isArray(db.predictions) ? db.predictions : []) {
       if (p && p.status === 'pending' && p.fixtureId) pendingFixIds.add(p.fixtureId);
@@ -562,7 +560,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
     res.json({ ok: 1, ...out, message: `Призы Топ-3 Лиги прогнозов за сезон ${season} успешно выданы!` });
   });
 
-  // ─── National Team Proposals & Voting ─────────────────────────────────────────
   const resolveNtTeam = (req: any): 'main' | 'u21' => {
     const raw = String(req.body?.team || req.query?.team || '').trim().toLowerCase();
     return raw === 'u21' || raw === 'u-21' || raw === 'youth' ? 'u21' : 'main';
@@ -852,7 +849,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
     res.json({ ok: 1, message: 'Вариант соперника удалён' });
   });
 
-  // ─── Admin Ads Publisher Cabinet & Telemetry ─────────────────────────────────
   app.get('/api/admin/ads/dashboard', ctx.admin, (req, res) => {
     pruneAdSessions();
     const db = ctx.getDb();
@@ -861,7 +857,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
     const teams: any[] = Array.isArray(db.teams) ? db.teams : [];
     const budgetHistory: any[] = Array.isArray(db.budgetHistory) ? db.budgetHistory : [];
 
-    // Aggregate historical sponsor & RFS payouts from budgetHistory
     const spEurByBlock: Record<string, { approved: number; eur: number; lastAt: number }> = {
       sponsor_long: { approved: 0, eur: 0, lastAt: 0 },
       sponsor_short: { approved: 0, eur: 0, lastAt: 0 },
@@ -898,7 +893,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       }
     }
 
-    // Current active cycle sums
     const sponsorCycles = db.sponsorCycles && typeof db.sponsorCycles === 'object' ? db.sponsorCycles : {};
     const cycleDeclinedByBlock: Record<string, number> = { sponsor_long: 0, sponsor_short: 0, sponsor_banner: 0 };
     for (const st of Object.values(sponsorCycles) as any[]) {
@@ -908,7 +902,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       cycleDeclinedByBlock.sponsor_banner += Number(st.declined?.aeroflot || 0);
     }
 
-    // Friendly requests count
     const friendlyAdUsage = db.friendlyAdUsage && typeof db.friendlyAdUsage === 'object' ? db.friendlyAdUsage : {};
     const friendlyByTeam: Record<string, number> = {};
     let totalFriendlyBackfill = 0;
@@ -920,12 +913,10 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       totalFriendlyBackfill += tSum;
     }
 
-    // Friendly accepted count (approximate from friendlyRequests accepted/done)
     const totalFriendlyAcceptedBackfill = Array.isArray(db.friendlyRequests)
       ? db.friendlyRequests.filter((r: any) => r.status === 'accepted' || r.status === 'done').length
       : 0;
 
-    // Interview usage backfill
     const interviewUsage = db.interviewUsage && typeof db.interviewUsage === 'object' ? db.interviewUsage : {};
     let totalInterviewBackfill = 0;
     for (const matchRec of Object.values(interviewUsage) as any[]) {
@@ -935,7 +926,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       }
     }
 
-    // National proposals/votes backfill (Main and U21 separately)
     const countNtSet = (sets: any[]) => {
       let propPl = 0, votePl = 0, propOpp = 0, voteOpp = 0;
       for (const ntItem of sets) {
@@ -957,7 +947,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       ...(Array.isArray(db.nationalTeamU21?.archive) ? db.nationalTeamU21.archive : []),
     ]);
 
-    // Prediction wallets stats
     const walletsObj = db.predictionWallets && typeof db.predictionWallets === 'object' ? db.predictionWallets : {};
     let totalCoinsInCirculation = 0;
     let totalCoinsEarnedOverStarter = 0;
@@ -1005,7 +994,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       };
     }).sort((a, b) => b.totalEarnedCoins - a.totalEarnedCoins || b.coins - a.coins);
 
-    // Reward label helper
     const rewardLabelOf = (key: string) => {
       switch (key) {
         case 'sponsor_long': return '+€1 000 (95% · 10/цикл)';
@@ -1185,7 +1173,6 @@ export function registerPredictionsAndAdsAdminRoutes(app: Express, ctx: AdServer
       kpiS2sMatched += unkMem.s2sMatched;
     }
 
-    // Clubs table
     let totalEurCycle = 0;
     let activeClubsInCycleCount = 0;
     const clubsTable = teams

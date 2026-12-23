@@ -1,4 +1,3 @@
-// Admin referees, assistants, AI evaluations & commentators
 import type { Express } from "express";
 import type { ServerContext } from "../server_types.ts";
 import { capOfficialBio, neutralOfficialBio } from "../scripts/cleanup_staff_officials_core.mjs";
@@ -842,7 +841,7 @@ function assignTourReferees(tourList: any, force = false) {
     return !!(f.refereeId && f.refereeName && Array.isArray(f.assistants) && f.assistants.length >= 2 && f.reserveReferee && (!needsVar || (f.varReferee && f.avarReferee)));
   };
   const unlockedIds = new Set(validMatches.filter((f: any) => !isLocked(f)).map((f: any) => f.id));
-  const usedHeadIds = /* @__PURE__ */ new Set();
+  const usedHeadIds =  new Set();
   for (const f of validMatches) {
     if (!isLocked(f) && !__srvCtx.fixtureSupportsVar(f)) {
       delete f.varReferee;
@@ -872,7 +871,7 @@ function assignTourReferees(tourList: any, force = false) {
     refByName.set(r.name, r);
   }
   const prevCompRound = (validMatches[0].comp === "rpl" || validMatches[0].comp === "fnl") && Number(validMatches[0].round) > 1 ? `${curSeason}:${validMatches[0].comp}:${Number(validMatches[0].round) - 1}` : null;
-  const prevTourHeadIds = /* @__PURE__ */ new Set();
+  const prevTourHeadIds =  new Set();
   for (const fxItem of __srvCtx.db.fixtures || []) {
     if ((fxItem.season || __srvCtx.S()) !== curSeason) continue;
     if (!isRefereeManagedComp(fxItem)) continue;
@@ -978,7 +977,7 @@ function assignTourReferees(tourList: any, force = false) {
     if (chosen) loadMap[chosen.name] = (loadMap[chosen.name] || 0) + 1;
     return chosen;
   };
-  const usedTourAssts = /* @__PURE__ */ new Set();
+  const usedTourAssts =  new Set();
   for (const f of validMatches) {
     if (isLocked(f)) continue;
     const eligibleForF = __srvCtx.db.referees.filter((r) => isRefereeEligibleForFixture(r, f));
@@ -2403,7 +2402,7 @@ __srvCtx.app.post("/api/admin/referees/reassign-upcoming", __srvCtx.admin, (req,
     return ad.localeCompare(bd) || (Number(a[0]?.round || 0) - Number(b[0]?.round || 0));
   });
   let count = 0;
-  const uniqueHeads = /* @__PURE__ */ new Set();
+  const uniqueHeads =  new Set();
   for (const list of sortedTours) {
     assignTourReferees(list, true);
     for (const f of list) {

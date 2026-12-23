@@ -1,6 +1,3 @@
-// Public serializers, match-of-tour, H2H, team stats, staff slots & national/European player stats helpers
-// Extracted from server.ts (74 top-level statements).
-
 import { getNationalProposals } from "./server_ads_predictions.ts";
 import { computeGoalkeeperCompMetrics } from "./server_advanced_stats.ts";
 import { getAwayLogisticsLockInfo, isAwayOrTravelFixture } from "./server_away_logistics.ts";
@@ -849,7 +846,6 @@ function getHeadToHead(homeTid: any, awayTid: any, currentFixtureId: any) {
       score: `${hg} : ${ag}`,
       penalties: penText,
       outcome,
-      // относительно текущей пары (homeTid против awayTid)
       winnerId: hg > ag ? f.home : ag > hg ? f.away : null,
       stadium: __srvCtx.team(f.home)?.stadium || "",
       isSimulated: true
@@ -938,11 +934,11 @@ function sanitizeInterviewAnswer(rawAns: string, playerName: string): string {
   return ans;
 }
 
-var activeClientsMap = /* @__PURE__ */ new Map();
+var activeClientsMap =  new Map();
 
 var drawPeakRealViewers = 1;
 
-var clubActivityLastSaveMap = /* @__PURE__ */ new Map<string, number>();
+var clubActivityLastSaveMap =  new Map<string, number>();
 
 function recordClubActivity(
   teamId: string,
@@ -1264,7 +1260,7 @@ async function getTeamStats(teamId: any, query: any, includePortrait = false, vi
   )];
   let activeMonth = String(query.month || "").trim();
   if (!activeMonth || !availableMonths.includes(activeMonth)) {
-    activeMonth = String(availableMonths[availableMonths.length - 1] || (/* @__PURE__ */ new Date()).toISOString().slice(0, 7));
+    activeMonth = String(availableMonths[availableMonths.length - 1] || ( new Date()).toISOString().slice(0, 7));
   }
   let activeSeason = String(query.season || "").trim();
   if (!activeSeason || !availableSeasons.includes(activeSeason)) {
@@ -1400,7 +1396,7 @@ async function getTeamStats(teamId: any, query: any, includePortrait = false, vi
   const shotAccuracy = shots > 0 ? Math.round(sot / shots * 100) : 0;
   const avgGoalsFor = matches > 0 ? +(goalsFor / matches).toFixed(2) : 0;
   const avgGoalsAgainst = matches > 0 ? +(goalsAgainst / matches).toFixed(2) : 0;
-  const playersMap = /* @__PURE__ */ new Map();
+  const playersMap =  new Map();
   const curSquad = __srvCtx.ntTypeOfTid(teamId) ? __srvCtx.squadOf(teamId) : __srvCtx.rosterOf(teamId);
   for (const p of curSquad) {
     playersMap.set(p.id, {
@@ -1835,7 +1831,6 @@ function staffOfferView(o: any) {
     toName: __srvCtx.tn(o.to) || o.toName,
     fromLogo: o.from ? __srvCtx.teamLogo(o.from) : null,
     toLogo: __srvCtx.teamLogo(o.to),
-    // после продажи у продавца может опустеть обязательная должность — без неё матч не допускается
     leavesVacancy: o.status === "pending" && !!o.from && !!m && m.teamId === o.from && isRoleRequired(o.role) && sellerHas <= 1,
     replaces: o.status === "pending" ? (__srvCtx.db.staff || []).filter((x: any) => x.teamId === o.to && x.role === o.targetRole).map((x: any) => x.name) : o.replacedNames || []
   };

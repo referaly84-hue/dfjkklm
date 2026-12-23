@@ -1,4 +1,3 @@
-/* Клиентский модуль мониторинга ошибок/зависаний и управления стабильностью / автобэкапами */
 import { setHtml } from "./safe_dom.ts";
 export {};
 
@@ -132,7 +131,6 @@ function reportError(payload: ClientErrorPayload) {
   } catch {}
 }
 
-// Глобальный перехват ошибок после загрузки приложения
 if (typeof window !== "undefined") {
   window.addEventListener("error", (ev) => {
     if (!window.__RPL_BOOTED__) return;

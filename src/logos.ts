@@ -1,5 +1,4 @@
 export const OFFICIAL_LOGOS: Record<string, string> = {
-  // РПЛ
   "зенит": "/logos/zenit.svg",
   "спартак": "/logos/spartak.svg",
   "спартак москва": "/logos/spartak.svg",
@@ -26,7 +25,6 @@ export const OFFICIAL_LOGOS: Record<string, string> = {
   "родина москва": "/logos/rodina.svg",
   "факел": "/logos/fakel.svg",
 
-  // ФНЛ
   "арсенал": "/logos/arsenal-tula.svg",
   "арсенал тула": "/logos/arsenal-tula.svg",
   "велес": "/logos/veles.svg",
@@ -50,7 +48,6 @@ export const OFFICIAL_LOGOS: Record<string, string> = {
   "черноморец": "/logos/chernomorets.svg",
   "чайка": "/logos/chayka.svg",
 
-  // Вторая лига А (Золото и Серебро)
   "динамо киров": "/logos/dynamo-kirov.png",
   "динамо-владивосток": "/logos/dynamo-vladivostok.png",
   "динамо владивосток": "/logos/dynamo-vladivostok.png",
@@ -70,7 +67,6 @@ export const OFFICIAL_LOGOS: Record<string, string> = {
   "иртыш": "/logos/irtysh.svg",
   "иртыш омск": "/logos/irtysh.svg",
 
-  // Вторая лига Б (Группы 1-4)
   "севастополь": "/logos/sevastopol.png",
   "шахтер д": "/logos/shakhtar-donetsk.png",
   "шахтер донецк": "/logos/shakhtar-donetsk.png",
@@ -141,7 +137,6 @@ export const OFFICIAL_LOGOS: Record<string, string> = {
   "зенит-ижевск": "/logos/izhevsk.png",
   "носта": "/logos/nosta.svg",
 
-  // Медиалига + 2-й дивизион + выбывшие/доп. клубы
   "2drots": "/logos/2drots.png",
   "амкал": "/logos/amkal.png",
   "броуки": "/logos/brokeboys.png",
@@ -176,7 +171,6 @@ export const OFFICIAL_LOGOS: Record<string, string> = {
   "чисто питер": "/logos/chisto-piter.png",
   "эгриси": "/logos/egrisi.webp",
 
-  // Сборные и зарубежные клубы
   "сборная россии u21": "/logos/russia-u21.svg",
   "россия u21": "/logos/russia-u21.svg",
   "россия (u21)": "/logos/russia-u21.svg",

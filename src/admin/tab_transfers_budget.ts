@@ -694,7 +694,6 @@ export async function renderAdminTransfersBudgetTab(rt: AdminTabRuntime): Promis
       }
     });
 
-    // ── заявки клубов на смену главного тренера и покупку штаба ──
     {
       const [so, cr] = await Promise.all([
         __cliCtx.api('/admin/staff-offers').catch(() => ({ pending: [], history: [] })),

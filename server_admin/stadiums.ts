@@ -1,4 +1,3 @@
-// Admin stadiums management, catalog sync & photo search helpers
 import type { Express } from "express";
 import type { ServerContext } from "../server_types.ts";
 import type { StadiumCatalogEntry, StadiumRecord } from "../src/stadiums_catalog.ts";
@@ -500,7 +499,6 @@ async function searchWikimediaStadiumPhotos(
     }
   };
 
-  // 1) Local catalog photo if known
   const cat = __srvCtx.getCatalogArenaForTeam(teamNames[0] || "", cleanName, cleanCity);
   if (cat?.photo) {
     pushAll([{ url: cat.photo, thumbUrl: cat.photo, title: cat.name, width: 1200, height: 675, source: "catalog" }]);

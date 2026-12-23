@@ -1,6 +1,3 @@
-// PG match/fixture helpers, Regions draw, club dossier, RPL pots, Open-Meteo weather/climate & foreign scouts
-// Extracted from server.ts (114 top-level statements).
-
 import { resolveWorldLocation } from "./server_camps_tournaments.ts";
 import fs3 from "fs";
 import path3 from "path";
@@ -99,9 +96,9 @@ var stateRunning: any = null;
 
 var stateDirty = false;
 
-var matchTimers = /* @__PURE__ */ new Map();
+var matchTimers =  new Map();
 
-var pendingMatches = /* @__PURE__ */ new Map();
+var pendingMatches =  new Map();
 
 async function writeMatch(id: any, m: any) {
   await __srvCtx.q(
@@ -134,7 +131,7 @@ async function pgFetchMatch(id: any) {
   }
 }
 
-var fixtureWriteChains = /* @__PURE__ */ new Map();
+var fixtureWriteChains =  new Map();
 
 function pgMarkFixtureSynced(id: any, fObj: any, preJson?: string, prePos?: number) {
   try {
@@ -296,7 +293,7 @@ async function pgDeleteSession(token: any) {
   return true;
 }
 
-var syncedCodes: { admin?: string; clubs: Map<string, any> } = { admin: void 0, clubs: /* @__PURE__ */ new Map() };
+var syncedCodes: { admin?: string; clubs: Map<string, any> } = { admin: void 0, clubs:  new Map() };
 
 async function pgLoadCodes() {
   const reg: { admin?: string; clubs: Record<string, any> } = { clubs: {} };
@@ -358,7 +355,7 @@ async function pgImportAll(d: any) {
     await __srvCtx.q(`INSERT INTO sessions (token, data, at) VALUES ($1, $2::jsonb, $3) ON CONFLICT (token) DO UPDATE SET data = EXCLUDED.data`, [tok, __srvCtx.jstr(s), Number((s as any)?.at) || 0]);
   }
   await writeCodes(d.codes?.admin, d.codes?.clubs || {});
-  await __srvCtx.q(`INSERT INTO meta (key, value) VALUES ('imported_from', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify({ source: d.source, at: (/* @__PURE__ */ new Date()).toISOString() })]);
+  await __srvCtx.q(`INSERT INTO meta (key, value) VALUES ('imported_from', $1::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`, [JSON.stringify({ source: d.source, at: ( new Date()).toISOString() })]);
   const rows: Record<string, number> = {};
   for (const [t, s] of __srvCtx.rowsOf(d.db)) rows[t] = s.size;
   return { rows, matches: nm, codes: Object.keys(d.codes?.clubs || {}).length, sessions: Object.keys(d.sessions || {}).length };
@@ -397,7 +394,7 @@ function readJson(file: string) {
 }
 
 function readMatchDir(dir: string) {
-  const out = /* @__PURE__ */ new Map();
+  const out =  new Map();
   let files: string[] = [];
   try {
     files = fs3.readdirSync(dir);
@@ -907,7 +904,6 @@ function drawNextRegionsRound(cupState: any, roundNumber: number, roundFx: any[]
   };
 
   if (nextRound === 2) {
-    // 8 R1 winners + 28 lower-tier clubs = 36 -> 18 R2 winners
     const targetR4Total = Math.max(16, Math.min(32, unusedFnl.length + 14));
     const targetR3Winners = Math.max(2, targetR4Total - unusedFnl.length);
     const targetR3Total = targetR3Winners * 2;
@@ -917,20 +913,17 @@ function drawNextRegionsRound(cupState: any, roundNumber: number, roundFx: any[]
     const needed = Math.max(winners.length % 2, targetR2Total - winners.length);
     takeFromPools([unused2lb, unused2laSilver, unusedMedia], needed);
   } else if (nextRound === 3) {
-    // 18 R2 winners + 10 2LA Gold clubs = 28 -> 14 R3 winners
     const targetR4Total = Math.max(16, Math.min(32, unusedFnl.length + 14));
     const targetR3Winners = Math.max(2, targetR4Total - unusedFnl.length);
     const targetR3Total = targetR3Winners * 2;
     const needed = Math.max(winners.length % 2, targetR3Total - winners.length);
     takeFromPools([unused2laGold, unused2laSilver, unused2lb, unusedMedia], needed);
   } else if (nextRound === 4) {
-    // 14 R3 winners + all 18 FNL clubs = 32 -> 16 R4 winners
     takeFromPools([unusedFnl], unusedFnl.length);
     if ((winners.length + entrants.length) % 2 === 1) {
       takeFromPools([unused2laGold, unused2laSilver, unused2lb, unusedMedia], entrants.length + 1);
     }
   } else if (nextRound === 5 || nextRound === 6) {
-    // R5: 16 -> 8 matches -> 8 winners; R6: 8 -> 4 matches -> 4 winners for Spring 1/8 vs RPL 3rd place
     if (winners.length % 2 === 1) {
       takeFromPools([unused2laGold, unused2laSilver, unused2lb, unusedFnl, unusedMedia], 1);
     }
@@ -940,7 +933,6 @@ function drawNextRegionsRound(cupState: any, roundNumber: number, roundFx: any[]
   if (participants.length % 2 === 1) participants.pop();
   if (participants.length < 2) return [];
 
-  // Mix shuffled winners and entrants so fresh entrants pair smoothly with round winners when possible
   const shufW = __srvCtx.shuffle([...winners], Math.random);
   const shufE = __srvCtx.shuffle(entrants.map((t) => t.id), Math.random);
   const pairs: Array<[string, string]> = [];
@@ -1429,22 +1421,18 @@ function getPresetCommentary(_payload: any) {
 
 function buildOfficialRplPots(rplTeams: any) {
   const priority = [
-    // Корзина 1: Топ-4
     "\u0437\u0435\u043D\u0438\u0442",
     "\u043A\u0440\u0430\u0441\u043D\u043E\u0434\u0430\u0440",
     "\u0434\u0438\u043D\u0430\u043C\u043E",
     "\u043B\u043E\u043A\u043E\u043C\u043E\u0442\u0438\u0432",
-    // Корзина 2
     "\u0441\u043F\u0430\u0440\u0442\u0430\u043A",
     "\u0446\u0441\u043A\u0430",
     "\u0440\u043E\u0441\u0442\u043E\u0432",
     "\u0440\u0443\u0431\u0438\u043D",
-    // Корзина 3
     "\u043A\u0440\u044B\u043B\u044C\u044F \u0441\u043E\u0432\u0435\u0442\u043E\u0432",
     "\u0430\u0445\u043C\u0430\u0442",
     "\u043F\u0430\u0440\u0438 \u043D\u043D",
     "\u0444\u0430\u043A\u0435\u043B",
-    // Корзина 4
     "\u043E\u0440\u0435\u043D\u0431\u0443\u0440\u0433",
     "\u0445\u0438\u043C\u043A\u0438",
     "\u0434\u0438\u043D\u0430\u043C\u043E \u043C\u0430\u0445\u0430\u0447\u043A\u0430\u043B\u0430",
@@ -1544,7 +1532,6 @@ function buildMonthlyClimate(opts: {
 }
 
 var CLIMATE_DATA: Record<string, any> = {
-  // Россия
   "\u041C\u043E\u0441\u043A\u0432\u0430": buildMonthlyClimate({ city: "\u041C\u043E\u0441\u043A\u0432\u0430", region: "\u0426\u0435\u043D\u0442\u0440\u0430\u043B\u044C\u043D\u044B\u0439 \u0424\u041E", lat: 55.75, lon: 37.62, elevationM: 156, tSummerDay: 24.3, tSummerNight: 14.8, tWinterDay: -4.0, tWinterNight: -9.1, rainProb: 0.25, avgWind: 3.3 }),
   "\u0425\u0438\u043C\u043A\u0438": buildMonthlyClimate({ city: "\u0425\u0438\u043C\u043A\u0438", region: "\u0426\u0435\u043D\u0442\u0440\u0430\u043B\u044C\u043D\u044B\u0439 \u0424\u041E", lat: 55.89, lon: 37.45, elevationM: 180, tSummerDay: 24.0, tSummerNight: 14.4, tWinterDay: -4.5, tWinterNight: -9.6, rainProb: 0.25, avgWind: 3.4 }),
   "\u0421\u0430\u043D\u043A\u0442-\u041F\u0435\u0442\u0435\u0440\u0431\u0443\u0440\u0433": buildMonthlyClimate({ city: "\u0421\u0430\u043D\u043A\u0442-\u041F\u0435\u0442\u0435\u0440\u0431\u0443\u0440\u0433", region: "\u0421\u0435\u0432\u0435\u0440\u043E-\u0417\u0430\u043F\u0430\u0434\u043D\u044B\u0439 \u0424\u041E", lat: 59.95, lon: 30.32, elevationM: 5, tSummerDay: 23.2, tSummerNight: 15.0, tWinterDay: -3.0, tWinterNight: -8.0, rainProb: 0.4, avgWind: 3.9, windDirWinter: "\u042E" }),
@@ -1577,7 +1564,6 @@ var CLIMATE_DATA: Record<string, any> = {
   "\u041F\u044F\u0442\u0438\u0433\u043E\u0440\u0441\u043A": buildMonthlyClimate({ city: "\u041F\u044F\u0442\u0438\u0433\u043E\u0440\u0441\u043A", region: "\u0421\u0435\u0432\u0435\u0440\u043E-\u041A\u0430\u0432\u043A\u0430\u0437\u0441\u043A\u0438\u0439 \u0424\u041E", lat: 44.04, lon: 43.06, elevationM: 510, tSummerDay: 27.6, tSummerNight: 15.8, tWinterDay: 1.5, tWinterNight: -5.4, rainProb: 0.22, avgWind: 2.9, windDirWinter: "\u0412" }),
   "\u041E\u043C\u0441\u043A": buildMonthlyClimate({ city: "\u041E\u043C\u0441\u043A", region: "\u0421\u0438\u0431\u0438\u0440\u0441\u043A\u0438\u0439 \u0424\u041E", lat: 54.99, lon: 73.37, elevationM: 90, tSummerDay: 25.4, tSummerNight: 13.8, tWinterDay: -12.8, tWinterNight: -20.5, rainProb: 0.2, avgWind: 3.7 }),
 
-  // Ближний Восток (ОАЭ, Катар, Саудовская Аравия, Египет)
   "\u0410\u0431\u0443-\u0414\u0430\u0431\u0438": buildMonthlyClimate({ city: "\u0410\u0431\u0443-\u0414\u0430\u0431\u0438", region: "\u041E\u0410\u042D \u00B7 \u041F\u0435\u0440\u0441\u0438\u0434\u0441\u043A\u0438\u0439 \u0437\u0430\u043B\u0438\u0432", lat: 24.45, lon: 54.38, elevationM: 12, tSummerDay: 41.5, tSummerNight: 30.5, tWinterDay: 24.5, tWinterNight: 15.0, rainProb: 0.03, humidityWinter: 58, humiditySummer: 50, avgWind: 3.6, windDirWinter: "\u0421\u0417", windDirSummer: "\u0421\u0417" }),
   "\u0414\u0443\u0431\u0430\u0439": buildMonthlyClimate({ city: "\u0414\u0443\u0431\u0430\u0439", region: "\u041E\u0410\u042D \u00B7 \u041F\u0435\u0440\u0441\u0438\u0434\u0441\u043A\u0438\u0439 \u0437\u0430\u043B\u0438\u0432", lat: 25.20, lon: 55.27, elevationM: 10, tSummerDay: 41.0, tSummerNight: 30.5, tWinterDay: 24.2, tWinterNight: 15.2, rainProb: 0.04, humidityWinter: 60, humiditySummer: 54, avgWind: 3.7, windDirWinter: "\u0421\u0417", windDirSummer: "\u0421\u0417" }),
   "\u0428\u0430\u0440\u0434\u0436\u0430": buildMonthlyClimate({ city: "\u0428\u0430\u0440\u0434\u0436\u0430", region: "\u041E\u0410\u042D \u00B7 \u041F\u0435\u0440\u0441\u0438\u0434\u0441\u043A\u0438\u0439 \u0437\u0430\u043B\u0438\u0432", lat: 25.35, lon: 55.42, elevationM: 10, tSummerDay: 41.2, tSummerNight: 30.2, tWinterDay: 24.0, tWinterNight: 14.8, rainProb: 0.04, humidityWinter: 60, humiditySummer: 52, avgWind: 3.5 }),
@@ -1587,7 +1573,6 @@ var CLIMATE_DATA: Record<string, any> = {
   "\u041A\u0430\u0438\u0440": buildMonthlyClimate({ city: "\u041A\u0430\u0438\u0440", region: "\u0415\u0433\u0438\u043F\u0435\u0442", lat: 30.04, lon: 31.24, elevationM: 25, tSummerDay: 35.0, tSummerNight: 22.5, tWinterDay: 19.5, tWinterNight: 10.0, rainProb: 0.02, humidityWinter: 58, humiditySummer: 46, avgWind: 3.2 }),
   "\u0428\u0430\u0440\u043C-\u044D\u043B\u044C-\u0428\u0435\u0439\u0445": buildMonthlyClimate({ city: "\u0428\u0430\u0440\u043C-\u044D\u043B\u044C-\u0428\u0435\u0439\u0445", region: "\u0415\u0433\u0438\u043F\u0435\u0442 \u00B7 \u041A\u0440\u0430\u0441\u043D\u043E\u0435 \u043C\u043E\u0440\u0435", lat: 27.92, lon: 34.33, elevationM: 15, tSummerDay: 38.0, tSummerNight: 28.0, tWinterDay: 22.5, tWinterNight: 14.0, rainProb: 0.01, humidityWinter: 48, humiditySummer: 38, avgWind: 4.1 }),
 
-  // Турция и Кипр
   "\u0411\u0435\u043B\u0435\u043A": buildMonthlyClimate({ city: "\u0411\u0435\u043B\u0435\u043A", region: "\u0422\u0443\u0440\u0446\u0438\u044F \u00B7 \u0410\u043D\u0442\u0430\u043B\u0438\u0439\u0441\u043A\u043E\u0435 \u043F\u043E\u0431\u0435\u0440\u0435\u0436\u044C\u0435", lat: 36.86, lon: 31.05, elevationM: 12, tSummerDay: 33.5, tSummerNight: 23.0, tWinterDay: 15.0, tWinterNight: 7.0, precipWinter: 0.24, precipSummer: 0.03, humidityWinter: 68, humiditySummer: 62, avgWind: 2.8, windDirWinter: "\u0421", windDirSummer: "\u042E\u0417" }),
   "\u0410\u043D\u0442\u0430\u043B\u044C\u044F": buildMonthlyClimate({ city: "\u0410\u043D\u0442\u0430\u043B\u044C\u044F", region: "\u0422\u0443\u0440\u0446\u0438\u044F \u00B7 \u0421\u0440\u0435\u0434\u0438\u0437\u0435\u043C\u043D\u043E\u0435 \u043C\u043E\u0440\u0435", lat: 36.89, lon: 30.71, elevationM: 35, tSummerDay: 34.2, tSummerNight: 23.5, tWinterDay: 15.2, tWinterNight: 6.5, precipWinter: 0.25, precipSummer: 0.03, humidityWinter: 66, humiditySummer: 58, avgWind: 2.9, windDirWinter: "\u0421\u0417", windDirSummer: "\u042E\u0417" }),
   "\u0421\u0438\u0434\u0435": buildMonthlyClimate({ city: "\u0421\u0438\u0434\u0435", region: "\u0422\u0443\u0440\u0446\u0438\u044F \u00B7 \u0410\u043D\u0442\u0430\u043B\u0438\u0439\u0441\u043A\u043E\u0435 \u043F\u043E\u0431\u0435\u0440\u0435\u0436\u044C\u0435", lat: 36.77, lon: 31.39, elevationM: 10, tSummerDay: 33.2, tSummerNight: 23.0, tWinterDay: 15.0, tWinterNight: 7.0, precipWinter: 0.24, precipSummer: 0.03, humidityWinter: 68, humiditySummer: 62, avgWind: 2.7 }),
@@ -1597,7 +1582,6 @@ var CLIMATE_DATA: Record<string, any> = {
   "\u041B\u0430\u0440\u043D\u0430\u043A\u0430": buildMonthlyClimate({ city: "\u041B\u0430\u0440\u043D\u0430\u043A\u0430", region: "\u041A\u0438\u043F\u0440", lat: 34.92, lon: 33.62, elevationM: 10, tSummerDay: 32.8, tSummerNight: 22.5, tWinterDay: 17.0, tWinterNight: 9.0, precipWinter: 0.19, precipSummer: 0.02, humidityWinter: 69, humiditySummer: 58, avgWind: 3.4 }),
   "\u041F\u0430\u0444\u043E\u0441": buildMonthlyClimate({ city: "\u041F\u0430\u0444\u043E\u0441", region: "\u041A\u0438\u043F\u0440", lat: 34.77, lon: 32.42, elevationM: 20, tSummerDay: 31.5, tSummerNight: 22.0, tWinterDay: 17.0, tWinterNight: 9.2, precipWinter: 0.21, precipSummer: 0.02, humidityWinter: 71, humiditySummer: 62, avgWind: 3.4 }),
 
-  // Испания и Португалия
   "\u041C\u0430\u0440\u0431\u0435\u043B\u044C\u044F": buildMonthlyClimate({ city: "\u041C\u0430\u0440\u0431\u0435\u043B\u044C\u044F", region: "\u0418\u0441\u043F\u0430\u043D\u0438\u044F \u00B7 \u041A\u043E\u0441\u0442\u0430-\u0434\u0435\u043B\u044C-\u0421\u043E\u043B\u044C", lat: 36.51, lon: -4.88, elevationM: 20, tSummerDay: 29.5, tSummerNight: 21.0, tWinterDay: 16.5, tWinterNight: 9.0, precipWinter: 0.20, precipSummer: 0.03, humidityWinter: 68, humiditySummer: 60, avgWind: 3.1 }),
   "\u041B\u0430-\u041C\u0430\u043D\u0433\u0430": buildMonthlyClimate({ city: "\u041B\u0430-\u041C\u0430\u043D\u0433\u0430", region: "\u0418\u0441\u043F\u0430\u043D\u0438\u044F \u00B7 \u041C\u0443\u0440\u0441\u0438\u044F", lat: 37.64, lon: -0.71, elevationM: 15, tSummerDay: 30.5, tSummerNight: 22.0, tWinterDay: 16.0, tWinterNight: 8.5, precipWinter: 0.14, precipSummer: 0.04, humidityWinter: 66, humiditySummer: 62, avgWind: 3.3 }),
   "\u041C\u0430\u043B\u0430\u0433\u0430": buildMonthlyClimate({ city: "\u041C\u0430\u043B\u0430\u0433\u0430", region: "\u0418\u0441\u043F\u0430\u043D\u0438\u044F", lat: 36.72, lon: -4.42, elevationM: 15, tSummerDay: 30.8, tSummerNight: 21.2, tWinterDay: 16.8, tWinterNight: 8.5, precipWinter: 0.18, precipSummer: 0.02, humidityWinter: 68, humiditySummer: 58, avgWind: 3.2 }),
@@ -1607,7 +1591,6 @@ var CLIMATE_DATA: Record<string, any> = {
   "\u0424\u0430\u0440\u0443": buildMonthlyClimate({ city: "\u0424\u0430\u0440\u0443", region: "\u041F\u043E\u0440\u0442\u0443\u0433\u0430\u043B\u0438\u044F \u00B7 \u0410\u043B\u0433\u0430\u0440\u0432\u0435", lat: 37.02, lon: -7.93, elevationM: 15, tSummerDay: 29.0, tSummerNight: 19.5, tWinterDay: 16.2, tWinterNight: 8.5, precipWinter: 0.22, precipSummer: 0.02, humidityWinter: 72, humiditySummer: 58, avgWind: 3.7 }),
   "\u041B\u0438\u0441\u0441\u0430\u0431\u043E\u043D": buildMonthlyClimate({ city: "\u041B\u0438\u0441\u0441\u0430\u0431\u043E\u043D", region: "\u041F\u043E\u0440\u0442\u0443\u0433\u0430\u043B\u0438\u044F", lat: 38.72, lon: -9.14, elevationM: 40, tSummerDay: 28.0, tSummerNight: 18.5, tWinterDay: 14.8, tWinterNight: 8.5, precipWinter: 0.28, precipSummer: 0.03, humidityWinter: 76, humiditySummer: 60, avgWind: 4.0 }),
 
-  // Альпы и Европа (летние сборы и турниры)
   "\u0417\u0435\u0435\u0444\u0435\u043B\u044C\u0434": buildMonthlyClimate({ city: "\u0417\u0435\u0435\u0444\u0435\u043B\u044C\u0434", region: "\u0410\u0432\u0441\u0442\u0440\u0438\u044F \u00B7 \u0422\u0438\u0440\u043E\u043B\u044C\u0441\u043A\u0438\u0435 \u0410\u043B\u044C\u043F\u044B", lat: 47.33, lon: 11.19, elevationM: 1180, tSummerDay: 20.0, tSummerNight: 9.5, tWinterDay: -1.5, tWinterNight: -8.5, rainProb: 0.30, humidityWinter: 78, humiditySummer: 66, avgWind: 2.5 }),
   "\u0411\u0430\u0434-\u0422\u0430\u0446\u043C\u0430\u043D\u0441\u0434\u043E\u0440\u0444": buildMonthlyClimate({ city: "\u0411\u0430\u0434-\u0422\u0430\u0446\u043C\u0430\u043D\u0441\u0434\u043E\u0440\u0444", region: "\u0410\u0432\u0441\u0442\u0440\u0438\u044F \u00B7 \u0411\u0443\u0440\u0433\u0435\u043D\u043B\u0430\u043D\u0434", lat: 47.33, lon: 16.23, elevationM: 350, tSummerDay: 25.0, tSummerNight: 14.0, tWinterDay: 2.2, tWinterNight: -4.0, rainProb: 0.24, humidityWinter: 78, humiditySummer: 64, avgWind: 2.8 }),
   "\u0411\u0430\u0434-\u0420\u0430\u0433\u0430\u0446": buildMonthlyClimate({ city: "\u0411\u0430\u0434-\u0420\u0430\u0433\u0430\u0446", region: "\u0428\u0432\u0435\u0439\u0446\u0430\u0440\u0438\u044F \u00B7 \u0410\u043B\u044C\u043F\u044B", lat: 47.00, lon: 9.50, elevationM: 520, tSummerDay: 24.0, tSummerNight: 13.0, tWinterDay: 3.0, tWinterNight: -3.0, rainProb: 0.26, humidityWinter: 78, humiditySummer: 66, avgWind: 2.4 }),
@@ -1621,7 +1604,6 @@ var CLIMATE_DATA: Record<string, any> = {
   "\u041F\u0430\u0440\u0438\u0436": buildMonthlyClimate({ city: "\u041F\u0430\u0440\u0438\u0436", region: "\u0424\u0440\u0430\u043D\u0446\u0438\u044F", lat: 48.86, lon: 2.35, elevationM: 40, tSummerDay: 25.5, tSummerNight: 16.0, tWinterDay: 7.2, tWinterNight: 2.5, rainProb: 0.28, humidityWinter: 80, humiditySummer: 64, avgWind: 3.2 }),
   "\u041B\u043E\u043D\u0434\u043E\u043D": buildMonthlyClimate({ city: "\u041B\u043E\u043D\u0434\u043E\u043D", region: "\u0410\u043D\u0433\u043B\u0438\u044F", lat: 51.51, lon: -0.13, elevationM: 25, tSummerDay: 23.0, tSummerNight: 14.5, tWinterDay: 8.0, tWinterNight: 3.0, rainProb: 0.34, humidityWinter: 82, humiditySummer: 66, avgWind: 3.8 }),
 
-  // СНГ и Кавказ
   "\u0415\u0440\u0435\u0432\u0430\u043D": buildMonthlyClimate({ city: "\u0415\u0440\u0435\u0432\u0430\u043D", region: "\u0410\u0440\u043C\u0435\u043D\u0438\u044F \u00B7 \u041A\u0430\u0432\u043A\u0430\u0437", lat: 40.18, lon: 44.51, elevationM: 1000, tSummerDay: 32.5, tSummerNight: 18.0, tWinterDay: 1.5, tWinterNight: -6.0, precipWinter: 0.18, precipSummer: 0.08, humidityWinter: 72, humiditySummer: 44, avgWind: 2.4 }),
   "\u0411\u0430\u043A\u0443": buildMonthlyClimate({ city: "\u0411\u0430\u043A\u0443", region: "\u0410\u0437\u0435\u0440\u0431\u0430\u0439\u0434\u0436\u0430\u043D", lat: 40.41, lon: 49.87, elevationM: 10, tSummerDay: 31.0, tSummerNight: 22.0, tWinterDay: 7.5, tWinterNight: 2.5, precipWinter: 0.16, precipSummer: 0.04, humidityWinter: 74, humiditySummer: 56, avgWind: 5.5 }),
   "\u0422\u0431\u0438\u043B\u0438\u0441\u0438": buildMonthlyClimate({ city: "\u0422\u0431\u0438\u043B\u0438\u0441\u0438", region: "\u0413\u0440\u0443\u0437\u0438\u044F", lat: 41.72, lon: 44.78, elevationM: 450, tSummerDay: 31.0, tSummerNight: 19.0, tWinterDay: 6.0, tWinterNight: -1.0, precipWinter: 0.16, precipSummer: 0.14, humidityWinter: 68, humiditySummer: 54, avgWind: 3.0 }),
@@ -1629,7 +1611,6 @@ var CLIMATE_DATA: Record<string, any> = {
   "\u0410\u043B\u043C\u0430\u0442\u044B": buildMonthlyClimate({ city: "\u0410\u043B\u043C\u0430\u0442\u044B", region: "\u041A\u0430\u0437\u0430\u0445\u0441\u0442\u0430\u043D", lat: 43.24, lon: 76.95, elevationM: 800, tSummerDay: 30.0, tSummerNight: 17.5, tWinterDay: 0.5, tWinterNight: -8.0, precipWinter: 0.18, precipSummer: 0.14, humidityWinter: 72, humiditySummer: 44, avgWind: 2.1 }),
   "\u041C\u0438\u043D\u0441\u043A": buildMonthlyClimate({ city: "\u041C\u0438\u043D\u0441\u043A", region: "\u0411\u0435\u043B\u0430\u0440\u0443\u0441\u044C", lat: 53.90, lon: 27.56, elevationM: 220, tSummerDay: 23.5, tSummerNight: 13.8, tWinterDay: -2.8, tWinterNight: -7.5, rainProb: 0.28, avgWind: 3.4 }),
 
-  // Дальние мировые направления (Азия, США, Южное полушарие)
   "\u0422\u043E\u043A\u0438\u043E": buildMonthlyClimate({ city: "\u0422\u043E\u043A\u0438\u043E", region: "\u042F\u043F\u043E\u043D\u0438\u044F", lat: 35.68, lon: 139.69, elevationM: 40, tSummerDay: 30.5, tSummerNight: 23.5, tWinterDay: 10.0, tWinterNight: 2.5, precipWinter: 0.14, precipSummer: 0.30, humidityWinter: 54, humiditySummer: 76, avgWind: 3.5 }),
   "\u041E\u043A\u0438\u043D\u0430\u0432\u0430": buildMonthlyClimate({ city: "\u041E\u043A\u0438\u043D\u0430\u0432\u0430", region: "\u042F\u043F\u043E\u043D\u0438\u044F \u00B7 \u0422\u0438\u0445\u043E\u043E\u043A\u0435\u0430\u043D\u0441\u043A\u0438\u0439 \u043E\u0441\u0442\u0440\u043E\u0432", lat: 26.21, lon: 127.68, elevationM: 20, tSummerDay: 32.0, tSummerNight: 26.5, tWinterDay: 19.5, tWinterNight: 14.5, rainProb: 0.28, humidityWinter: 68, humiditySummer: 78, avgWind: 4.5 }),
   "\u0421\u0435\u0443\u043B": buildMonthlyClimate({ city: "\u0421\u0435\u0443\u043B", region: "\u042E\u0436\u043D\u0430\u044F \u041A\u043E\u0440\u0435\u044F", lat: 37.57, lon: 126.98, elevationM: 40, tSummerDay: 29.5, tSummerNight: 21.8, tWinterDay: 1.5, tWinterNight: -6.0, precipWinter: 0.12, precipSummer: 0.38, humidityWinter: 56, humiditySummer: 76, avgWind: 2.7 }),
@@ -1753,11 +1734,11 @@ function isValidRichWeather(wd: any) {
   );
 }
 
-var geoCoordCache = /* @__PURE__ */ new Map();
+var geoCoordCache =  new Map();
 
-var realWeatherCache = /* @__PURE__ */ new Map();
+var realWeatherCache =  new Map();
 
-var seasonalRawCache = /* @__PURE__ */ new Map();
+var seasonalRawCache =  new Map();
 
 var REAL_WEATHER_TTL_MS = 6 * 3600 * 1e3;
 
@@ -2243,7 +2224,7 @@ function familyNamesOf(name: any) {
   const raw = String(name).trim();
   const low = raw.toLowerCase();
   const out: any[] = [];
-  const seen = /* @__PURE__ */ new Set();
+  const seen =  new Set();
   const add = (s: any) => {
     const k = s.trim().toLowerCase();
     if (k && !seen.has(k)) {
@@ -2290,7 +2271,6 @@ function familyNamesOf(name: any) {
 }
 
 var FOREIGN_CLUBS = [
-  // Уровень 1 (Топ и предтоп Европы / саудовские гранды / Южная Америка)
   { id: "monaco", name: "Монако", country: "Франция", flag: "🇫🇷", league: "Лига 1", reputation: 84, tier: "top" },
   { id: "atalanta", name: "Аталанта", country: "Италия", flag: "🇮🇹", league: "Серия А", reputation: 84, tier: "top" },
   { id: "porto", name: "Порту", country: "Португалия", flag: "🇵🇹", league: "Примейра-лига", reputation: 84, tier: "top" },
@@ -2304,7 +2284,6 @@ var FOREIGN_CLUBS = [
   { id: "feyenoord", name: "Фейеноорд", country: "Нидерланды", flag: "🇳🇱", league: "Эредивизи", reputation: 81, tier: "top" },
   { id: "flamengo", name: "Фламенго", country: "Бразилия", flag: "🇧🇷", league: "Серия А", reputation: 81, tier: "top" },
 
-  // Уровень 2 (Крепкие середняки топ-лиг и гранды Турции/Греции/Бельгии/Нидерландов/Португалии/Чехии/ОАЭ)
   { id: "sevilla", name: "Севилья", country: "Испания", flag: "🇪🇸", league: "Ла Лига", reputation: 80, tier: "mid" },
   { id: "fiorentina", name: "Фиорентина", country: "Италия", flag: "🇮🇹", league: "Серия А", reputation: 80, tier: "mid" },
   { id: "az_alkmaar", name: "АЗ Алкмаар", country: "Нидерланды", flag: "🇳🇱", league: "Эредивизи", reputation: 80, tier: "mid" },
@@ -2321,7 +2300,6 @@ var FOREIGN_CLUBS = [
   { id: "young_boys", name: "Янг Бойз", country: "Швейцария", flag: "🇨🇭", league: "Суперлига", reputation: 77, tier: "mid" },
   { id: "al_ain", name: "Аль-Айн", country: "ОАЭ", flag: "🇦🇪", league: "Про-лига", reputation: 77, tier: "mid" },
 
-  // Уровень 3 (Середняки и балканские/восточноевропейские/турецкие/азиатские/МЛС клубы)
   { id: "trabzonspor", name: "Трабзонспор", country: "Турция", flag: "🇹🇷", league: "Суперлига", reputation: 76, tier: "lower" },
   { id: "crvena_zvezda", name: "Црвена Звезда", country: "Сербия", flag: "🇷🇸", league: "Суперлига", reputation: 76, tier: "lower" },
   { id: "aek_athens", name: "АЕК Афины", country: "Греция", flag: "🇬🇷", league: "Суперлига", reputation: 76, tier: "lower" },
@@ -2348,7 +2326,6 @@ var FOREIGN_CLUBS = [
   { id: "hajduk", name: "Хайдук Сплит", country: "Хорватия", flag: "🇭🇷", league: "ХНЛ", reputation: 73, tier: "lower" },
   { id: "kasimpasa", name: "Касымпаша", country: "Турция", flag: "🇹🇷", league: "Суперлига", reputation: 73, tier: "lower" },
 
-  // Уровень 4 (Скромные зарубежные и ближние лиги — активный спрос на игроков скамейки, ротации и аренды)
   { id: "aris_limassol", name: "Арис Лимасол", country: "Кипр", flag: "🇨🇾", league: "Дивизион А", reputation: 72, tier: "modest" },
   { id: "lech_poznan", name: "Лех Познань", country: "Польша", flag: "🇵🇱", league: "Экстракласса", reputation: 72, tier: "modest" },
   { id: "lask", name: "ЛАСК", country: "Австрия", flag: "🇦🇹", league: "Бундеслига", reputation: 72, tier: "modest" },
@@ -2362,7 +2339,6 @@ var FOREIGN_CLUBS = [
   { id: "dinamo_batumi", name: "Динамо Батуми", country: "Грузия", flag: "🇬🇪", league: "Эровнули-лига", reputation: 68, tier: "modest" },
   { id: "pyunik", name: "Пюник", country: "Армения", flag: "🇦🇲", league: "Премьер-лига", reputation: 67, tier: "modest" },
 
-  // Уровень 5 / слабые лиги (основной пул для редких офферов в ФНЛ — скромные клубы СНГ/Балкан/Центр. Азии)
   { id: "aktobe", name: "Актобе", country: "Казахстан", flag: "🇰🇿", league: "КПЛ", reputation: 68, tier: "modest" },
   { id: "spartak_subotica", name: "Спартак Суботица", country: "Сербия", flag: "🇷🇸", league: "Суперлига", reputation: 68, tier: "modest" },
   { id: "torpedo_zhodino", name: "Торпедо-БелАЗ", country: "Беларусь", flag: "🇧🇾", league: "Высшая лига", reputation: 67, tier: "modest" },
@@ -2379,7 +2355,6 @@ var FOREIGN_CLUBS = [
   { id: "sumqayit", name: "Сумгайыт", country: "Азербайджан", flag: "🇦🇿", league: "Премьер-лига", reputation: 64, tier: "modest" },
   { id: "dordoi", name: "Дордой", country: "Кыргызстан", flag: "🇰🇬", league: "Премьер-лига", reputation: 63, tier: "modest" },
 
-  // Уровень 6 (Слабые команды и очень слабые лиги — целевой пул редких запросов в ФНЛ)
   { id: "navbahor", name: "Навбахор", country: "Узбекистан", flag: "🇺🇿", league: "Суперлига", reputation: 65, tier: "modest" },
   { id: "istiklol_dushanbe", name: "Истиклол Душанбе", country: "Таджикистан", flag: "🇹🇯", league: "Высшая лига", reputation: 64, tier: "modest" },
   { id: "kyzylzhar", name: "Кызылжар", country: "Казахстан", flag: "🇰🇿", league: "КПЛ", reputation: 63, tier: "modest" },
@@ -2506,7 +2481,7 @@ function normalizeWatchClubs(watch: any): any[] {
           heat: Number(watch.heat || 35),
           watchedMatches: Number(watch.watchedMatches || 1),
           consecutivePoor: Number(watch.consecutivePoor || 0),
-          watchStartedAt: watch.watchStartedAt || (/* @__PURE__ */ new Date()).toISOString(),
+          watchStartedAt: watch.watchStartedAt || ( new Date()).toISOString(),
           focus: watch.focus || "form"
         });
       }

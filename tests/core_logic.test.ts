@@ -229,7 +229,6 @@ describe("Budget & club bank calculations", () => {
     const summary = buildClubBankSummary(mockCtx, "t1");
     assert.ok(summary);
     assert.equal(summary.balance, 4_000_000);
-    // Goal savedAmount (3.5M) must be capped to free balance after 1.5M committed bonuses (2.5M)
     assert.equal(summary.goals[0].savedAmount, 2_500_000);
   });
 });
@@ -277,4 +276,3 @@ describe("No formula ratings or deterministic bot lineups", () => {
     assert.deepEqual(lineup.starters, []);
   });
 });
-

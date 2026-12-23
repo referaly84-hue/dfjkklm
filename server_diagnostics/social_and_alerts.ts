@@ -1,5 +1,3 @@
-// Изолированные автотесты отношений, драмы в клубе, предматчевых TG-уведомлений и привязок Telegram-бота.
-// Работают на временных in-memory БД и заглушках fetch — боевые данные и внешние API не затрагиваются.
 import assert from "node:assert/strict";
 import express from "express";
 import {

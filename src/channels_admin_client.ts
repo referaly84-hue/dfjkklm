@@ -1,4 +1,3 @@
-/* Студийная панель управления Telegram-каналами и ботом ("📡 Каналы") */
 import { setHtml } from "./safe_dom.ts";
 import { mountTelegramBindingsWidget } from "./telegram_bindings_client.ts";
 

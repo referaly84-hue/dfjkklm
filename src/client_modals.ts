@@ -1,5 +1,3 @@
-// Modals & editors (player, coach, confirm, schedule, tech defeat, referee, commentator, season break, reputation)
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 export function registerClientModals(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -1480,7 +1478,6 @@ window.openMatchScheduleModal = async function(fixtureOrId: any, onSaved: any) {
           force: true
         });
 
-        // Update local object
         f.gameDate = gDate;
         f.gameTime = gTime;
         f.date = gDate;
@@ -1496,7 +1493,6 @@ window.openMatchScheduleModal = async function(fixtureOrId: any, onSaved: any) {
           if (res.fixture.lineupLockAt !== undefined) f.lineupLockAt = res.fixture.lineupLockAt;
         }
 
-        // Also update matching fixture in S.st.fixtures
         if (__cliCtx.S.st && __cliCtx.S.st.fixtures) {
           const matchInSt = __cliCtx.S.st.fixtures.find((x: any) => x.id === f.id);
           if (matchInSt) {

@@ -1,6 +1,3 @@
-// Logo/color helpers, league regulations, legionnaires, staff defaults, match/sub/VAR/tie-breaker formats & match ratings
-// Extracted from server.ts (44 top-level statements).
-
 import { isManagedBundledLogo, lookupExactOfficialLogo, resolveOfficialLogo } from "./src/logos.ts";
 import fs3 from "fs";
 import path3 from "path";
@@ -145,7 +142,7 @@ var LEAGUE_REGULATIONS = {
   }
 };
 
-var EAEU_COUNTRIES = /* @__PURE__ */ new Set([
+var EAEU_COUNTRIES =  new Set([
   "\u0440\u043E\u0441\u0441\u0438\u044F",
   "russia",
   "rus",

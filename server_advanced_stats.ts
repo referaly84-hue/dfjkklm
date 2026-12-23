@@ -1,5 +1,3 @@
-/* Расширенная футбольная статистика: xPTS, дуэты, джокеры, вратари (Save% и сухие минуты), per 90, ВАР и ЭСК, посещаемость, Книга рекордов */
-
 import type { Express, Request, Response } from "express";
 
 export interface AdvancedStatsServerContext {
@@ -437,7 +435,6 @@ export async function computeGoalkeeperCompMetrics(
     const ftEv = events.find((e) => e?.type === "fulltime");
     const matchEndMin = Math.max(90, Number(ftEv?.min || 90));
 
-    // Sub events for exact pitch intervals
     const subInAt = new Map<string, number>();
     const subOutAt = new Map<string, number>();
     const redAt = new Map<string, number>();
@@ -451,7 +448,6 @@ export async function computeGoalkeeperCompMetrics(
       }
     }
 
-    // Collect opponent goal minutes by defending side
     const concGoalMins: Record<"home" | "away", number[]> = { home: [], away: [] };
     for (const ev of events) {
       if (ev?.type === "goal" || ev?.type === "own_goal") {
@@ -488,12 +484,10 @@ export async function computeGoalkeeperCompMetrics(
           : Math.min(matchEndMin, startM + Math.max(minPlayed, 1));
       const effectiveSpan = Math.max(1, endM - startM);
 
-      // Determine exact goals conceded while GK was on pitch
       let goalMinsInSpan: number[] = [];
       if (events.length > 0 && concGoalMins[side].length === oppGoalsTotal) {
         goalMinsInSpan = concGoalMins[side].filter((gm) => gm >= startM && gm <= endM);
       } else if (oppGoalsTotal > 0) {
-        // Fallback when events don't match scoreline: distribute proportionally if full match
         if (startM === 0 && endM >= 85) {
           goalMinsInSpan = concGoalMins[side].length
             ? concGoalMins[side]
@@ -538,7 +532,6 @@ export async function computeGoalkeeperCompMetrics(
       rec.conceded += concededInMatch;
       rec.cleanSheets += csInMatch;
 
-      // Update dry streak in minutes
       if (goalMinsInSpan.length === 0) {
         rec.currentCleanStreakMin += minPlayed;
         if (rec.currentCleanStreakMin > rec.bestCleanStreakMin) {
@@ -576,13 +569,12 @@ export async function computeGoalkeeperCompMetrics(
 }
 
 export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServerContext) {
-  // 1. xPTS, Дуэты, Джокеры, Вратари (Save% и сухая серия в минутах)
   app.get("/api/stats/analytics", async (req: Request, res: Response) => {
     try {
       const db = ctx.getDb();
       const comp = String(req.query.comp || "rpl").trim();
       const curSeason = ctx.S();
-      const scope = String(req.query.scope || "comp").trim(); // comp | all
+      const scope = String(req.query.scope || "comp").trim();
 
       const allDone = (db.fixtures || []).filter(
         (f: any) =>
@@ -598,7 +590,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         ? allDone
         : allDone.filter((f: any) => f.comp === comp);
 
-      // --- 1A. xPTS Table ---
       const xptsTeamMap = new Map<string, {
         tid: string;
         team: string;
@@ -744,10 +735,9 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
       );
       byXpts.forEach((r, idx) => {
         r.xPos = idx + 1;
-        r.posDiff = r.xPos - r.actualPos; // >0 means team is higher in actual table than expected (luck/clinical)
+        r.posDiff = r.xPos - r.actualPos;
       });
 
-      // --- 1B. Duos & 1C. Jokers ---
       const duoMap = new Map<string, {
         key: string;
         p1Id: string;
@@ -812,7 +802,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
       await processMatchesInChunks(ctx, nonTechFx, (f, mObj) => {
         const events: any[] = Array.isArray(mObj?.events) ? mObj.events : [];
 
-        // Penalty attempts (takers & goalkeepers)
         const penAttempts = extractMatchPenaltyAttempts(ctx, f, mObj);
         for (const pa of penAttempts) {
           if (pa.takerPid) {
@@ -866,7 +855,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           }
         }
 
-        // Duos from goal events
         for (const ev of events) {
           if (ev?.type !== "goal") continue;
           const scorerId = String(ev.pids?.[0] || "").trim();
@@ -911,7 +899,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           d.matchesSet.add(f.id);
         }
 
-        // Jokers (substitutes impact)
         if (!f.st?.players) return;
         const ftEv = events.find((e) => e?.type === "fulltime");
         const matchEndMin = Math.max(90, Number(ftEv?.min || 90));
@@ -984,7 +971,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
 
       const duos = Array.from(duoMap.values())
         .map((d) => {
-          // Order so the primary scorer is first for display clarity
           const flip = d.p2GoalsFromP1 > d.p1GoalsFromP2;
           return {
             key: d.key,
@@ -1016,7 +1002,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         .sort((a, b) => b.subGa - a.subGa || b.subGoals - a.subGoals || b.subGaPer90 - a.subGaPer90 || b.subIns - a.subIns)
         .slice(0, 40);
 
-      // --- 1D. Goalkeepers (Save % and Clean Streak in minutes) ---
       const gkMap = await computeGoalkeeperCompMetrics(ctx, nonTechFx);
       const goalkeepers = Array.from(gkMap.values()).sort(
         (a, b) =>
@@ -1057,7 +1042,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
     }
   });
 
-  // 2. Баланс ВАР и ЭСК по клубам
   app.get("/api/stats/var-esk", async (req: Request, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -1175,12 +1159,10 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           return { verdict: "confirmed", overturned: false, summaryText: lastText || texts, minute };
         }
 
-        // Determine which side suffered or benefitted
         const lower = texts.toLowerCase();
         const hLow = hName.toLowerCase();
         const aLow = aName.toLowerCase();
 
-        // Check pids involved
         let sideMentioned: "home" | "away" | null = null;
         for (const ev of cl) {
           if (ev.team === "home" || ev.team === "away") {
@@ -1248,7 +1230,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         const events: any[] = Array.isArray(mObj?.events) ? mObj.events : [];
         if (!events.length) return;
 
-        // Reconstruct clusters similar to extractVarEpisodesFromEvents
         const varRaw = events.filter(
           (e) =>
             e &&
@@ -1308,7 +1289,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         }
       });
 
-      // ESK RFS cases (db.eskCases)
       const eskCases: any[] = Array.isArray(db.eskCases) ? db.eskCases : [];
       const teamByNameLow = new Map<string, any>();
       for (const t of db.teams || []) {
@@ -1391,7 +1371,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
     }
   });
 
-  // 3. Посещаемость и заполняемость трибун
   app.get("/api/stats/attendance", (req: Request, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -1582,12 +1561,11 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
     }
   });
 
-  // 4. Книга рекордов сезона и всей истории
   app.get("/api/stats/records", async (req: Request, res: Response) => {
     try {
       const db = ctx.getDb();
       const comp = String(req.query.comp || "all").trim();
-      const scope = String(req.query.scope || "season").trim(); // season | all
+      const scope = String(req.query.scope || "season").trim();
       const curSeason = ctx.S();
 
       const doneFx = (db.fixtures || []).filter(
@@ -1603,7 +1581,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
 
       const nonTechFx = doneFx.filter((f: any) => !f.tech).sort(sortChrono);
 
-      // Match-level records
       let biggestWin: any = null;
       let highestScoringMatch: any = null;
       let mostCardsMatch: any = null;
@@ -1621,7 +1598,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         matchesCount: number;
       }>();
 
-      // Team streak trackers per comp+season (or across all official matches)
       type StreakAcc = {
         curWin: number; curWinFrom: string;
         bestWin: number; bestWinFrom: string; bestWinTo: string; bestWinSeason: string; bestWinComp: string;
@@ -1703,7 +1679,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           };
         }
 
-        // Round goals
         const rLabel = f.label || ctx.roundLabel(f) || (f.round ? `${f.round}-й тур` : "");
         if (rLabel) {
           const rKey = `${fSeason}|${f.comp}|${rLabel}`;
@@ -1724,7 +1699,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           rg.matchesCount += 1;
         }
 
-        // Cards record
         const stH = f.st?.teams?.home || {};
         const stA = f.st?.teams?.away || {};
         const yc = Number(stH.yc || 0) + Number(stA.yc || 0);
@@ -1748,7 +1722,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           };
         }
 
-        // Attendance record
         const plan = plans[f.id];
         const att = Number(plan?.settlement?.totalAttendance ?? plan?.aiEval?.totalAttendance ?? f.attendance ?? 0);
         if (att > 0 && (!highestAttendanceMatch || att > highestAttendanceMatch.totalAttendance)) {
@@ -1770,13 +1743,11 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
           };
         }
 
-        // Streaks update for both teams
         for (const [tid, gf, ga] of [[f.home, hg, ag], [f.away, ag, hg]] as [string, number, number][]) {
           if (!tid) continue;
           const acc = getTeamAcc(tid);
           const fDate = f.date || "";
 
-          // Win streak
           if (gf > ga) {
             if (acc.curWin === 0) acc.curWinFrom = fDate;
             acc.curWin += 1;
@@ -1792,7 +1763,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
             acc.curWinFrom = "";
           }
 
-          // Unbeaten streak
           if (gf >= ga) {
             if (acc.curUnbeaten === 0) acc.curUnbeatenFrom = fDate;
             acc.curUnbeaten += 1;
@@ -1808,7 +1778,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
             acc.curUnbeatenFrom = "";
           }
 
-          // Goalless streak
           if (gf === 0) {
             if (acc.curGoalless === 0) acc.curGoallessFrom = fDate;
             acc.curGoalless += 1;
@@ -1824,7 +1793,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
             acc.curGoallessFrom = "";
           }
 
-          // Clean sheet streak (matches)
           if (ga === 0) {
             if (acc.curClean === 0) acc.curCleanFrom = fDate;
             acc.curClean += 1;
@@ -1842,7 +1810,6 @@ export function registerAdvancedStatsRoutes(app: Express, ctx: AdvancedStatsServ
         }
       }
 
-      // Scan match events in chunks for fastest / latest goals
       await processMatchesInChunks(ctx, nonTechFx, (f, mObj) => {
         const events: any[] = Array.isArray(mObj?.events) ? mObj.events : [];
         if (!events.length) return;

@@ -1,4 +1,3 @@
-// Расширенные дымовые проверки API (публичные, негативные 4xx, защита RBAC) и read-only аудит целостности БД.
 import assert from "node:assert/strict";
 import express from "express";
 import type { DiagnosticSuiteDef } from "./types.ts";
@@ -365,14 +364,12 @@ export function buildExtendedApiAndDataSuites(ctx: any): DiagnosticSuiteDef[] {
               });
               assert.equal(status, 200);
               assert.equal(json?.ok, 1);
-              // Дадим микротаскам alertQueue доотправить сообщение
               await new Promise((r) => setTimeout(r, 30));
               assert.equal(sent.length, 1, `Ожидалась 1 отправка в TG, было ${sent.length}`);
               assert.equal(sent[0].chatId, "123456");
               assert.ok(sent[0].text.includes("вкладки/раздела"), "Заголовок page_crash отсутствует в TG-алерте");
               assert.ok(!sent[0].text.includes("SUPERSECRET999"), "Секрет не замаскирован в TG-алерте!");
 
-              // Шум ResizeObserver должен игнорироваться и НЕ слать второй алерт
               const noise = await fetchRaw(isoUrl, "/api/client-error", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },

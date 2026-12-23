@@ -1,5 +1,3 @@
-// Auth, secrets, PostgreSQL/file database & sync
-// Extracted from server.ts (69 top-level declarations, 6 routes).
 import type { Express } from "express";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { ALLOWED_CLEANUP_REASONS, buildCleanupBackupTableName, buildCleanupPlan } from "./scripts/cleanup_player_templates_core.mjs";
@@ -110,7 +108,7 @@ var DICTS = [
   { key: "dailyWeather", table: "daily_weather" },
   { key: "cityClimates", table: "city_climates" }
 ];
-var HANDLED = /* @__PURE__ */ new Set([...ARRAYS.map((a) => a.key), ...DICTS.map((d) => d.key), "settings", "sessions", "_savedAt", "insiderPosts", "eskCases", "aiHistory"]);
+var HANDLED =  new Set([...ARRAYS.map((a) => a.key), ...DICTS.map((d) => d.key), "settings", "sessions", "_savedAt", "insiderPosts", "eskCases", "aiHistory"]);
 var DB_URL_ALIAS_KEYS = [
   "databaseUrl",
   "database_url",
@@ -470,11 +468,11 @@ async function pgInit() {
     throw e;
   }
 }
-var lastSynced = /* @__PURE__ */ new Map();
-var dirtyTables = /* @__PURE__ */ new Set();
-var dirtyKvKeys = /* @__PURE__ */ new Set();
+var lastSynced =  new Map();
+var dirtyTables =  new Set();
+var dirtyKvKeys =  new Set();
 var fullScanPending = false;
-var tableWriteChains = /* @__PURE__ */ new Map<string, Promise<any>>();
+var tableWriteChains =  new Map<string, Promise<any>>();
 var fullScanBarrier: Promise<any> | null = null;
 var SYNC_SLICE_MS = 8;
 var SYNC_YIELD_EVERY = 128;
@@ -534,11 +532,11 @@ function markDirty(keys?: string | string[] | Set<string>) {
 
 function rowsOf(db2: any, onlyTables?: Set<string> | string[]) {
   const filter = onlyTables ? (onlyTables instanceof Set ? onlyTables : new Set(onlyTables)) : null;
-  const out = /* @__PURE__ */ new Map();
+  const out =  new Map();
   const put = (table2: any, key: any, pos: any, v: any) => {
     let s = out.get(table2);
     if (!s) {
-      s = /* @__PURE__ */ new Map();
+      s =  new Map();
       out.set(table2, s);
     }
     let k = key;
@@ -550,7 +548,7 @@ function rowsOf(db2: any, onlyTables?: Set<string> | string[]) {
     if (filter && !filter.has(a.table)) continue;
     const arr = db2?.[a.key];
     if (arr === void 0) continue;
-    out.set(a.table, /* @__PURE__ */ new Map());
+    out.set(a.table,  new Map());
     if (!Array.isArray(arr)) continue;
     arr.forEach((it, i) => put(a.table, String(it?.id ?? it?.ts ?? "i" + i), i, it));
   }
@@ -558,15 +556,15 @@ function rowsOf(db2: any, onlyTables?: Set<string> | string[]) {
     if (filter && !filter.has(d.table)) continue;
     const o = db2?.[d.key];
     if (o === void 0) continue;
-    out.set(d.table, /* @__PURE__ */ new Map());
+    out.set(d.table,  new Map());
     if (o && typeof o === "object" && !Array.isArray(o)) for (const [k, v] of Object.entries(o)) put(d.table, k, 0, v);
   }
   if ((!filter || filter.has("settings")) && db2?.settings && typeof db2.settings === "object") {
-    out.set("settings", /* @__PURE__ */ new Map());
+    out.set("settings",  new Map());
     for (const [k, v] of Object.entries(db2.settings)) put("settings", k, 0, v);
   }
   if (!filter || filter.has("kv")) {
-    out.set("kv", /* @__PURE__ */ new Map());
+    out.set("kv",  new Map());
     for (const [k, v] of Object.entries(db2 || {})) {
       if (HANDLED.has(k) || v === void 0) continue;
       put("kv", k, 0, v);
@@ -608,14 +606,14 @@ async function deleteKeys(c: any, table2: any, keys: any) {
   }
 }
 async function diffTableAsync(db2: any, table2: any, force = false, onlyKvKeys?: Set<string> | null) {
-  const prev = force ? /* @__PURE__ */ new Map() : lastSynced.get(table2) || /* @__PURE__ */ new Map();
+  const prev = force ?  new Map() : lastSynced.get(table2) ||  new Map();
   const up: Array<{ key: string; pos: number; json: string }> = [];
   const del: string[] = [];
   let sliceStart = Date.now();
   let seen = 0;
 
   if (table2 === "kv" && onlyKvKeys && onlyKvKeys.size > 0 && !force) {
-    const partialNext = /* @__PURE__ */ new Map();
+    const partialNext =  new Map();
     const partialDeleted: string[] = [];
     for (const k of onlyKvKeys) {
       if (HANDLED.has(k)) continue;
@@ -656,7 +654,7 @@ async function diffTableAsync(db2: any, table2: any, force = false, onlyKvKeys?:
   const def = TABLE_DEF_MAP.get(table2);
   if (!def) return null;
   let sourceExists = false;
-  const nextRows = /* @__PURE__ */ new Map();
+  const nextRows =  new Map();
   const processRow = (rawKey: string, pos: number, v: any) => {
     let k = rawKey;
     if (nextRows.has(k)) k = `${rawKey}#${pos}`;
@@ -743,7 +741,7 @@ function applyDiffToLastSynced(diff: any) {
   if (diff.isPartialKv) {
     let m = lastSynced.get("kv");
     if (!m) {
-      m = /* @__PURE__ */ new Map();
+      m =  new Map();
       lastSynced.set("kv", m);
     }
     for (const k of diff.partialDeleted || []) m.delete(k);
@@ -764,8 +762,8 @@ async function syncState(
   if (force || !target) {
     tableList = [...ARRAYS.map((a) => a.table), ...DICTS.map((d) => d.table), "settings", "kv"];
   } else if (target instanceof Set || Array.isArray(target)) {
-    const uniq = /* @__PURE__ */ new Set<string>();
-    const kvOnly = /* @__PURE__ */ new Set<string>();
+    const uniq =  new Set<string>();
+    const kvOnly =  new Set<string>();
     for (const raw of target) {
       const k = String(raw || "").trim();
       if (!k) continue;
@@ -781,7 +779,7 @@ async function syncState(
     }
     tableList = Array.from(uniq);
   } else {
-    const uniq = /* @__PURE__ */ new Set<string>();
+    const uniq =  new Set<string>();
     for (const raw of target.tables || []) {
       const k = String(raw || "").trim();
       if (!k) continue;
@@ -789,7 +787,7 @@ async function syncState(
       else if (KEY_TO_TABLE_MAP.has(k)) uniq.add(KEY_TO_TABLE_MAP.get(k)!);
     }
     if (target.kvKeys) {
-      const kvOnly = /* @__PURE__ */ new Set<string>();
+      const kvOnly =  new Set<string>();
       for (const raw of target.kvKeys) {
         const k = String(raw || "").trim();
         if (k && !HANDLED.has(k)) kvOnly.add(k);
@@ -824,7 +822,6 @@ async function syncState(
   }
 
   if (force) {
-    // Full wipe/reimport stays atomic in a single transaction with global advisory lock
     const c = await pool.connect();
     try {
       await c.query("BEGIN");
@@ -853,7 +850,6 @@ async function syncState(
     return { upserts: ups, deletes: dels };
   }
 
-  // Incremental mode: short per-table transaction + transaction-scoped advisory lock for multi-instance safety
   for (const d of changed) {
     const c = await pool.connect();
     try {
@@ -869,7 +865,6 @@ async function syncState(
     } catch (e) {
       await c.query("ROLLBACK").catch(() => {
       });
-      // Re-mark failed table dirty so retry picks it back up
       if (d.isPartialKv) {
         for (const k of d.partialDeleted || []) dirtyKvKeys.add(k);
         for (const k of (d.partialNext || new Map()).keys()) dirtyKvKeys.add(k);
@@ -960,7 +955,7 @@ function markLastSyncedEntry(table: string, key: string, json: string | null) {
   let m = lastSynced.get(table);
   if (!m) {
     if (json === null) return;
-    m = /* @__PURE__ */ new Map();
+    m =  new Map();
     lastSynced.set(table, m);
   }
   if (json === null) {
@@ -1136,13 +1131,13 @@ async function pgLoadState() {
   return db2;
 }
 async function pgLoadMatches() {
-  const out = /* @__PURE__ */ new Map();
+  const out =  new Map();
   const r = await q(`SELECT id, data FROM matches`);
   for (const row of r.rows) out.set(row.id, row.data);
   return out;
 }
 async function pgLoadMatchesByIds(ids: string[]) {
-  const out = /* @__PURE__ */ new Map();
+  const out =  new Map();
   const uniq = [...new Set((ids || []).filter(Boolean))];
   if (!uniq.length) return out;
   const r = await q(`SELECT id, data FROM matches WHERE id = ANY($1::text[])`, [uniq]);
@@ -1996,7 +1991,7 @@ function load() {
   }
   __srvCtx.save(["fixtures", "referees"]);
   __srvCtx.db.comps = __srvCtx.COMPS;
-  const wantedMap = /* @__PURE__ */ new Map();
+  const wantedMap =  new Map();
   for (const [name, city, lat, lon, stadium] of __srvCtx.RPL) wantedMap.set(name, { comp: "rpl", city, stadium, lat, lon });
   for (const [name, city, lat, lon, stadium] of __srvCtx.FNL_TEAMS) wantedMap.set(name, { comp: "fnl", city, stadium, lat, lon });
   for (const c of Object.keys(__srvCtx.LOWER)) {
@@ -2015,8 +2010,8 @@ function load() {
     for (const k of ["squads", "tactics"]) if (__srvCtx.db[k]) delete __srvCtx.db[k][dt.id];
     __srvCtx.db.derbies = (__srvCtx.db.derbies || []).filter((d: any) => d.a !== dt.id && d.b !== dt.id);
   }
-  const UPPER_DUPES = /* @__PURE__ */ new Set(["2DROTS", "\u0410\u041C\u041A\u0410\u041B", "BROKE BOYS", "LIT ENERGY", "\u0421\u0418\u041D\u0414\u0415\u041A\u0410\u0422", "\u0421\u041A\u0410 \u0420\u041E\u0421\u0422\u041E\u0412", "\u041D\u0410\u0420\u041E\u0414\u041D\u0410\u042F \u041A\u041E\u041C\u0410\u041D\u0414\u0410", "FIGHT NIGHTS", "PRIME SQUAD", "\u0424\u041A \u0410\u043F\u0441\u043D\u044B", "\u0424\u041A \u041C\u0410\u0422\u0427"]);
-  const seenNames = /* @__PURE__ */ new Set();
+  const UPPER_DUPES =  new Set(["2DROTS", "\u0410\u041C\u041A\u0410\u041B", "BROKE BOYS", "LIT ENERGY", "\u0421\u0418\u041D\u0414\u0415\u041A\u0410\u0422", "\u0421\u041A\u0410 \u0420\u041E\u0421\u0422\u041E\u0412", "\u041D\u0410\u0420\u041E\u0414\u041D\u0410\u042F \u041A\u041E\u041C\u0410\u041D\u0414\u0410", "FIGHT NIGHTS", "PRIME SQUAD", "\u0424\u041A \u0410\u043F\u0441\u043D\u044B", "\u0424\u041A \u041C\u0410\u0422\u0427"]);
+  const seenNames =  new Set();
   __srvCtx.db.teams = __srvCtx.db.teams.filter((t: any) => {
     if (UPPER_DUPES.has(t.name)) return false;
     const key = String(t.name || "").toLowerCase().trim();

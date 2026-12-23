@@ -38,7 +38,6 @@ export const SEASON_PRIZES = [
   },
 ];
 
-
 export type PredictionMarketGroup = 'main' | 'goals' | 'halves' | 'stats' | 'exact';
 
 export interface PredictionMarketOption {
@@ -562,7 +561,6 @@ function buildPoissonGrid(lambdaH: number, lambdaA: number, maxG = 7): number[][
     grid[h] = [];
     for (let a = 0; a <= maxG; a++) {
       let p = poissonP(h, lambdaH) * poissonP(a, lambdaA);
-      // Slight low-score calibration without over-inflating draws
       if (h === 0 && a === 0) p *= 0.98;
       else if (h === 1 && a === 1) p *= 1.01;
       else if ((h === 1 && a === 0) || (h === 0 && a === 1)) p *= 0.99;
@@ -617,14 +615,12 @@ function getTeamFormAndStrength(
   const mvEdge = mvCount > 0 ? mvSum / mvCount : 0;
   const lineupPenalty = starterIds.length > 0 && starterIds.length < 11 ? -1.4 : 0;
 
-  // Club financial/reputation edge so top clubs cleanly separate from bottom underdogs
   const rawBudget = Number(t?.budget || 6_000_000);
   const baseBudgetEdge = clampNum(Math.log10(Math.max(500_000, rawBudget) / 6_000_000) * 3.1, -2.6, 3.8);
   const rawRep = Number(t?.reputation);
   const repEdge = Number.isFinite(rawRep) && rawRep > 0 ? clampNum((rawRep - 60) * 0.06, -1.8, 2.2) : 0;
   const budgetEdge = clampNum(baseBudgetEdge + repEdge, -3.2, 4.5);
 
-  // Season form & attack/defense balance from completed fixtures
   const season = ctx.S();
   const done = (Array.isArray(db.fixtures) ? db.fixtures : []).filter(
     (fx: any) => (fx.season || season) === season && fx.status === 'done' && (fx.home === teamId || fx.away === teamId)
@@ -703,7 +699,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
     return m;
   };
 
-  // Weather impact
   const wTxt = String(f.weather || '').toLowerCase();
   const badPitch = /(дожд|снег|ливн|тяжёл|тяжел|гряз)/.test(wTxt);
   const weatherTempo = badPitch ? 0.94 : 1.0;
@@ -713,19 +708,16 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
   const lambdaA = clampNum(baseGoal * Math.exp(-0.112 * diff) * (1 + tempoShiftA) * styleTempo(away.style, home.style) * weatherTempo, 0.35, 2.85);
   const totalLambda = lambdaH + lambdaA;
 
-  // Referee style
   const refObj = Array.isArray(db.referees)
     ? db.referees.find((r: any) => r.id === f.refId || r.name === f.referee)
     : null;
   const refStyle = String(refObj?.style || 'balanced');
   const refName = refObj?.name || (typeof f.referee === 'string' && f.referee) || null;
 
-  // Full-time, 1st-half, and 2nd-half Poisson grids
   const gridFT = buildPoissonGrid(lambdaH, lambdaA, 7);
   const gridHT = buildPoissonGrid(lambdaH * 0.44, lambdaA * 0.44, 4);
   const grid2T = buildPoissonGrid(lambdaH * 0.56, lambdaA * 0.56, 4);
 
-  // Aggregate FT probabilities
   let p1 = 0, pX = 0, p2 = 0;
   let pOver15 = 0, pOver25 = 0, pOver35 = 0;
   let pTot2Win = 0, pTot2Loss = 0;
@@ -793,7 +785,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
     }
   }
 
-  // 1st Half probabilities & Both-halves / HT-FT convolution
   let pHt1 = 0, pHtX = 0, pHt2 = 0, pHtOver05 = 0, pHtOver15 = 0;
   let p2tOver05 = 0;
   for (let h = 0; h <= 4; h++) {
@@ -811,7 +802,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
   }
   const pBothHalvesGoal = clampNum(pHtOver05 * p2tOver05, 0.25, 0.78);
 
-  // HT/FT convolution
   const htFtProbs: Record<string, number> = {
     '1_1': 0, 'X_1': 0, '2_1': 0,
     '1_X': 0, 'X_X': 0, '2_X': 0,
@@ -833,13 +823,11 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
     }
   }
 
-  // First goal probabilities
   const pZeroZero = gridFT[0][0];
   const pAnyGoal = Math.max(0.01, 1 - pZeroZero);
   const pFirstHome = pAnyGoal * (lambdaH / Math.max(0.05, totalLambda));
   const pFirstAway = pAnyGoal * (lambdaA / Math.max(0.05, totalLambda));
 
-  // Coherent bookmaker odds tuned so almost all lines sit at 1.04–1.50 and only very rare longshots reach up to 3.00
   const [odd1, oddX, odd2] = tripleOddsFromProbs(p1, pX, p2, 1.09);
   const odd1X = oddFromProb(p1 + pX, 1.08, 1.04, 3.0);
   const odd12 = oddFromProb(p1 + p2, 1.08, 1.04, 3.0);
@@ -869,7 +857,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
   const [oddBothHalvesY, oddBothHalvesN] = pairOddsFromProbs(pBothHalvesGoal, 1 - pBothHalvesGoal, 1.095);
   const [oddFgH, oddFgNone, oddFgA] = tripleOddsFromProbs(pFirstHome, pZeroZero, pFirstAway, 1.095);
 
-  // Statistical lines (driven by team tactics, xG, derby, referee & weather)
   const attackScore = (s: string) => (s === 'attack' ? 0.8 : s === 'possession' ? 0.6 : s === 'press' ? 0.3 : s === 'bus' ? -0.6 : 0);
   const cornerExpH = clampNum(4.7 + (lambdaH - 1.3) * 1.15 + attackScore(home.style) + (badPitch ? 0.35 : 0), 3.0, 7.5);
   const cornerExpA = clampNum(4.1 + (lambdaA - 1.2) * 1.15 + attackScore(away.style) + (badPitch ? 0.35 : 0), 2.5, 7.0);
@@ -879,7 +866,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
   const [oddCoO85, oddCoU85] = pairOddsFromProbs(pCoOver85, 1 - pCoOver85, 1.095);
   const [oddCoO95, oddCoU95] = pairOddsFromProbs(pCoOver95, 1 - pCoOver95, 1.095);
 
-  // Corner 1X2
   let pCo1 = 0, pCoX = 0, pCo2 = 0;
   for (let ch = 0; ch <= 12; ch++) {
     const ph = poissonP(ch, cornerExpH);
@@ -892,7 +878,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
   }
   const [oddCo1, oddCoX, oddCo2] = tripleOddsFromProbs(pCo1, pCoX, pCo2, 1.10);
 
-  // Yellow cards
   const pressCards = (home.style === 'press' ? 0.55 : home.style === 'bus' ? 0.30 : 0) + (away.style === 'press' ? 0.55 : away.style === 'bus' ? 0.30 : 0);
   const refCardDelta = refStyle === 'strict' ? 0.75 : refStyle === 'lenient' ? -0.55 : 0;
   const ycExp = clampNum(3.65 + pressCards + (isDerby ? 0.95 : 0) + refCardDelta + (badPitch ? 0.25 : 0), 2.3, 6.4);
@@ -901,19 +886,16 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
   const [oddYcO35, oddYcU35] = pairOddsFromProbs(pYcOver35, 1 - pYcOver35, 1.095);
   const [oddYcO45, oddYcU45] = pairOddsFromProbs(pYcOver45, 1 - pYcOver45, 1.095);
 
-  // Shots on target (SOT)
   const sotExp = clampNum(5.2 + totalLambda * 1.45 + (home.style === 'attack' ? 0.5 : 0) + (away.style === 'attack' ? 0.5 : 0), 5.8, 13.0);
   const pSot75 = 1 - poissonCDF(7, sotExp);
   const pSot95 = 1 - poissonCDF(9, sotExp);
   const [oddSotO75, oddSotU75] = pairOddsFromProbs(pSot75, 1 - pSot75, 1.095);
   const [oddSotO95, oddSotU95] = pairOddsFromProbs(pSot95, 1 - pSot95, 1.095);
 
-  // Fouls
   const foulExp = clampNum(21.4 + pressCards * 2.2 + (isDerby ? 3.2 : 0) + (refStyle === 'strict' ? 1.5 : -0.5) + (badPitch ? 1.2 : 0), 15.5, 29.5);
   const pFouls215 = 1 - poissonCDF(21, foulExp);
   const [oddFoO215, oddFoU215] = pairOddsFromProbs(pFouls215, 1 - pFouls215, 1.095);
 
-  // Events (Penalty, Red Card, Goal 75+)
   const pPen = clampNum(0.22 + (totalLambda - 2.55) * 0.04 + (isDerby ? 0.04 : 0) + (refStyle === 'strict' ? 0.04 : 0), 0.16, 0.36);
   const pRed = clampNum(0.13 + (isDerby ? 0.06 : 0) + (refStyle === 'strict' ? 0.04 : 0) + pressCards * 0.03, 0.10, 0.28);
   const pLate75 = clampNum(1 - Math.exp(-0.24 * totalLambda), 0.34, 0.58);
@@ -930,7 +912,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
     return oddFromProb(p, 1.10, 1.15, 3.0, 0.012);
   };
 
-  // 6x6 exact score coefficient matrix for instant accurate custom scores in UI
   const exactMatrix: number[][] = [];
   for (let h = 0; h <= 5; h++) {
     exactMatrix[h] = [];
@@ -1024,7 +1005,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
       { pick: 'no', label: 'Обе забьют: Нет', shortLabel: 'ОЗ Нет', odd: oddBttsN },
     ]),
 
-    // Goals & Combos
     mk('it1_0_5', 'goals', `ИТ ${homeNm} 0.5`, 'Индивидуальный тотал хозяев', [
       { pick: 'over_0_5', label: `ИТ1 Б 0.5 (${homeNm})`, shortLabel: 'ИТ1 Б 0.5', odd: oddIt1_05o },
       { pick: 'under_0_5', label: `ИТ1 М 0.5 (${homeNm})`, shortLabel: 'ИТ1 М 0.5', odd: oddIt1_05u },
@@ -1070,7 +1050,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
       { pick: 'x2_btts_y', label: 'Х2 и ОЗ — Да', shortLabel: 'Х2 и ОЗ Да', odd: oddFromProb(px2_by, 1.07, 1.04, 3.0) },
     ]),
 
-    // Halves
     mk('ht_outcome', 'halves', '1-й тайм: Исход', 'Счёт к перерыву', [
       { pick: '1', label: '1-й тайм: П1', shortLabel: '1Т П1', odd: oddHt1 },
       { pick: 'X', label: '1-й тайм: Ничья', shortLabel: '1Т Х', odd: oddHtX },
@@ -1096,7 +1075,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
       { pick: '2_2', label: 'Тайм/Матч: П2 / П2', shortLabel: 'П2/П2', odd: oddFromProb(htFtProbs['2_2'], 1.10, 1.08, 3.0) },
     ]),
 
-    // Stats & Events
     mk('corners', 'stats', 'Угловые: Тотал 8.5', 'Подачи с угла поля', [
       { pick: 'over_8_5', label: 'Угловых больше 8.5', shortLabel: 'Угл Б 8.5', odd: oddCoO85 },
       { pick: 'under_8_5', label: 'Угловых меньше 8.5', shortLabel: 'Угл М 8.5', odd: oddCoU85 },
@@ -1165,7 +1143,6 @@ export function computeFixtureMarkets(ctx: AdServerContext, f: any): {
     refereeName: refName,
   };
 }
-
 
 function extractFixtureMatchSummary(ctx: AdServerContext, f: any) {
   const hg = Number(f.hg);
@@ -1560,7 +1537,6 @@ export function computePredictionLeaderboard(ctx: AdServerContext, season: strin
   const profiles = db.ownerProfiles || {};
   const tgLinks = db.telegramClubLinks || {};
 
-  // Merge reserve/dubl clubs (e.g. Динамо + Динамо-2) into the main club row when they share an owner or belong to the same club structure
   const activeClubKeys = new Set<string>();
   for (const key of Object.keys(wallets)) {
     if (key.startsWith('club:')) activeClubKeys.add(key);
@@ -1599,7 +1575,6 @@ export function computePredictionLeaderboard(ctx: AdServerContext, season: strin
     }
   }
 
-  // Build canonical identity mapping so a Telegram user with both user:tg_... and club:... (or admin:...) is never duplicated
   const tgIdToClubKey = new Map<string, string>();
   const usernameToClubKey = new Map<string, string>();
   const tgIdToAdminKey = new Map<string, string>();
@@ -1897,10 +1872,6 @@ export function getNationalProposals(ntCurrent: any) {
   };
 }
 
-/**
- * Parses lightweight match & contribution counts from a player's `stats2y` string
- * (e.g. "34 матчей, 6 результативных действий" or "30 матчей, 10 сухих матчей").
- */
 function parseStats2yNums(stats2yRaw: any): { matches2y: number; actions2y: number } {
   const s = String(stats2yRaw || '').toLowerCase();
   if (!s) return { matches2y: 0, actions2y: 0 };
@@ -1912,15 +1883,6 @@ function parseStats2yNums(stats2yRaw: any): { matches2y: number; actions2y: numb
   };
 }
 
-/**
- * Applies real season stats, match rating, league tier, 2-year background, and
- * fan/club proposal vote priority to the national team candidate pool (without OVR):
- * - Prioritizes top-tier domestic (RPL) and abroad legionnaires over lower/media tiers.
- * - Good-form players receive a bounded tie-breaker bonus proportional to votes
- *   so 4 votes beats 1 vote when both played well.
- * - Terrible-form players (matches > 0 and avgRating < 5.9) get ZERO vote boost so
- *   a terribly performing player with 4 votes will still lose to a solid player with 1 vote.
- */
 export function scoreNationalCandidateWithVotes(
   p: any,
   votesMap: Map<string, number>,
@@ -1985,7 +1947,6 @@ export function scoreNationalCandidateWithVotes(
 
   let tierBonus = 0;
   if (abroad) {
-    // Легионеры за границей не имеют матчей в статистике РПЛ, но имеют высокий приоритет
     tierBonus = 78;
   } else if (comp === 'rpl') {
     tierBonus = 46;
@@ -2012,18 +1973,14 @@ export function scoreNationalCandidateWithVotes(
   if (matches > 0) {
     const minAvg = minutes / Math.max(1, matches);
     const equivMatches = minutes / 90;
-    // Надёжность выборки: 1–2 случайных матча или короткие выходы на замену не перебивают стабильных работяг
     const countRel = matches >= 6 ? 1.0 : matches === 5 ? 0.92 : matches === 4 ? 0.80 : matches === 3 ? 0.64 : matches === 2 ? 0.46 : 0.26;
     const minRel = Math.min(1.0, Math.max(0.35, minAvg / 70));
     const sampleRel = countRel * minRel;
 
-    // 1. Объём игрового времени и роль в основе команды
     baseScore += Math.min(equivMatches, 20) * 2.2 + Math.min(starts, 18) * 1.45 + Math.min(matches, 20) * 0.8;
-    // Бонус «рабочей лошадки» за стабильно высокие минуты за матч
     if (matches >= 4 && minAvg >= 75) baseScore += 5.0;
     else if (matches >= 4 && minAvg >= 60) baseScore += 2.5;
 
-    // 2. Позиционный вклад по реальной игре на поле (черновая работа, прессинг, обострение, командный результат)
     if (isGk) {
       const gaPerGame = teamGA / Math.max(1, matches);
       baseScore += saves * 0.85 + cleanSheets * 5.2 + teamWins * 1.4;
@@ -2041,7 +1998,6 @@ export function scoreNationalCandidateWithVotes(
     }
     baseScore -= foulsCommitted * 0.12 + rc * 2.5;
 
-    // 3. Оценка за матчи (СрОц) — лишь умеренный модификатор, масштабированный по надёжности выборки
     if (avgRating > 0) {
       const ratingDelta = Math.max(-6, Math.min(11, (avgRating - 6.45) * 6.5));
       baseScore += ratingDelta * sampleRel;
@@ -2074,4 +2030,3 @@ export function buildNationalProposalAiLines(ntCurrent: any): {
     : '') + abroadHint;
   return { votesMap, notesByPid, aiInstructionSuffix };
 }
-

@@ -409,7 +409,6 @@ describe("MIN_MATCH_PLAYERS = 11, forfeit separation, and stall recovery", () =>
         { id: "t_ready", name: "Спартак", comp: "rpl", hasOwner: true },
       ],
       players: [
-        // t_zenit has 0 players in DB (e.g. DB not connected)
         ...makeRoster("t_ready", 13, true),
       ],
       squads: {},
@@ -421,14 +420,12 @@ describe("MIN_MATCH_PLAYERS = 11, forfeit separation, and stall recovery", () =>
     };
     const srv = buildHarness(db);
 
-    // Case 1: Empty DB for t_zenit -> NO 0:3 tech defeat, stays scheduled with clear f.err & noAuto
     srv.enqueue("fx_nodb", false, false);
     assert.equal(srv.techDefeats.length, 0, "Must NOT apply 0:3 tech defeat when DB roster is empty/unready");
     assert.equal(db.fixtures[0].status, "scheduled");
     assert.equal(db.fixtures[0].noAuto, true);
     assert.match(db.fixtures[0].err, /нет данных\/игроков в БД/i);
 
-    // Case 2: Once DB has >= 11 players for both clubs, missing squad/lineup DOES apply owner tech defeat 0:3
     db.players.push(...makeRoster("t_zenit", 13, true));
     db.squads.t_ready = db.players.filter((p: any) => p.teamId === "t_ready").map((p: any) => p.id);
     db.lineups["fx_nodb:t_ready"] = { formation: "4-3-3", starters: db.squads.t_ready.slice(0, 11), bench: [] };

@@ -371,11 +371,6 @@ export function getCooldownLeftMs(lastAt: any): number {
   return Math.max(0, ts + AD_COOLDOWN_MS - Date.now());
 }
 
-/* ───────── Товарищеский матч со сборной России / U21: 100 реклам ─────────
-   Два блока (nt_friendly_a и nt_friendly_b) начисляются в общий счётчик клуба (st.points).
-   Лимит — 30 просмотров за 24 часа на КАЖДЫЙ блок отдельно, пауза между просмотрами блока — 3 минуты.
-   Просмотры накапливаются на счёте клуба (в том числе свыше 100) и списываются только при подаче заявки (100).
-   При отказе, отклонении, отзыве или истечении заявки возвращается 80 просмотров (а не 100). */
 export const NT_FRIENDLY_BLOCK_KEYS = ['nt_friendly_a', 'nt_friendly_b'] as const;
 export const NT_FRIENDLY_REQUIRED_ADS = 100;
 export const NT_FRIENDLY_REFUND_ADS = 80;
@@ -526,7 +521,6 @@ export function checkNtFriendlyAdAllowed(
   return { ok: false, error: lastErr || 'Реклама временно недоступна.' };
 }
 
-/** Засчитывает один просмотр (adProof от /api/ads/complete) на счёт клуба. */
 export function creditNtFriendlyAd(
   ctx: AdServerContext,
   teamId: string,
@@ -588,7 +582,6 @@ export function creditNtFriendlyAd(
   return { ok: true };
 }
 
-/** Списывает 100 просмотров со счёта клуба при подаче заявки. */
 export function spendNtFriendlyAds(db: any, teamId: string): { ok: true } | { ok: false; error: string } {
   const st = ensureNtFriendlyState(db, teamId);
   if (st.points < NT_FRIENDLY_REQUIRED_ADS) {
@@ -599,14 +592,12 @@ export function spendNtFriendlyAds(db: any, teamId: string): { ok: true } | { ok
   return { ok: true };
 }
 
-/** Возвращает 80 просмотров на счёт клуба, если заявка отклонена / отозвана / истекла. */
 export function refundNtFriendlyAds(db: any, teamId: string) {
   const st = ensureNtFriendlyState(db, teamId);
   st.points += NT_FRIENDLY_REFUND_ADS;
   st.spent = Math.max(0, st.spent - NT_FRIENDLY_REFUND_ADS);
 }
 
-/* ───────── Задачи общества вне поля: макс. 5 за 24 часа + 2 рекламы (длинная и короткая) с кликом ───────── */
 export const COMMUNITY_TASKS_MAX_PER_24H = 5;
 export const COMMUNITY_AD_BLOCK_KEYS = ['community_long', 'community_short'] as const;
 
@@ -659,7 +650,6 @@ function ensureCommunityTaskQuotaState(db: any, teamId: string) {
     .filter((ts: number) => Number.isFinite(ts) && ts > 0 && now - ts < CYCLE_MS)
     .sort((a: number, b: number) => a - b);
 
-  // Expire dangling partial ad progress after 24h
   if (st.longDone && Number(st.longWatchedAt || 0) > 0 && now - Number(st.longWatchedAt) >= CYCLE_MS) {
     st.longDone = false;
     st.longWatchedAt = 0;
@@ -880,7 +870,6 @@ export function fmtCooldownWords(ms: number): string {
   return m > 0 ? `${m} мин ${String(s).padStart(2, '0')} сек` : `${s} сек`;
 }
 
-
 export interface AdServerContext {
   getDb: () => any;
   save: (dirtyKeys?: string | string[] | Set<string>) => void;
@@ -908,7 +897,6 @@ export interface AdServerContext {
   getLinkniSellCode?: () => string;
   getMatchOfTheTourInfo?: (f: any) => { isMatchOfTheTour: boolean; reason: string; manual: boolean | null };
 }
-
 
 export function clampNum(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -1388,7 +1376,6 @@ export function recordSdkS2SReward(tgId: string, blockId: string, ctx?: AdServer
   const now = Date.now();
   let matchedBlockKey = ctx ? resolveBlockKeyBySdkId(ctx.getDb(), cleanBlk) : '';
   let matchedSession = false;
-  // Mark any matching active session for this user as S2S confirmed
   for (const s of adSessions.values()) {
     const sBare = s.blockId.replace(/^(int-|task-)/i, '');
     if (
@@ -2347,7 +2334,6 @@ export function checkAndConsumeFriendlyAcceptAd(
   return { ok: true };
 }
 
-
 export function executeSponsorCredit(
   ctx: AdServerContext,
   teamId: string,
@@ -2541,7 +2527,6 @@ export function executeCoinsCredit(
     message: `Начислено +${reward} ${reward === 1 ? 'монета' : 'монеты'} за просмотр рекламы${isMgram ? ' MGRAM' : ''}!`,
   };
 }
-
 
 let _adsSdkFetchFn: ((forceRefresh?: boolean) => Promise<string>) | null = null;
 let _adsSdkWarmupTimeout: ReturnType<typeof setTimeout> | null = null;

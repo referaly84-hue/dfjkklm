@@ -140,7 +140,6 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
     }) as typeof fetch;
 
     try {
-      // 1. Inspect detects PuzzleBot & commands & menu button & bio
       const inspectRes = await originalFetch(`${baseUrl}/api/admin/telegram/inspect-bindings`, {
         method: "POST",
         headers: {
@@ -159,7 +158,6 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
       assert.equal(insp.menuButton.type, "web_app");
       assert.ok(insp.responders.some((r: any) => r.type === "webhook" && r.serviceName === "PuzzleBot"));
 
-      // 2. Unbind all cleans webhook, commands, menu button, and PuzzleBot descriptions
       const unbindRes = await originalFetch(`${baseUrl}/api/admin/telegram/unbind-services`, {
         method: "POST",
         headers: {
@@ -179,7 +177,6 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
       assert.equal(unb.inspection.profile.shortDescription, "");
       assert.equal(unb.inspection.hasThirdPartyRisk, false);
 
-      // 3. Detects competing getUpdates 409 conflict if external polling remains
       pollingConflict = true;
       const conflictRes = await originalFetch(`${baseUrl}/api/admin/telegram/inspect-bindings`, {
         method: "POST",
@@ -241,11 +238,9 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
     }) as typeof fetch;
 
     try {
-      // 1. Unauthenticated GET /api/admin/telegram/commands is blocked
       const unauthGet = await originalFetch(`${baseUrl}/api/admin/telegram/commands`);
       assert.ok(unauthGet.status === 401 || unauthGet.status === 403);
 
-      // 2. Admin GET returns 6 default commands
       const getRes = await originalFetch(`${baseUrl}/api/admin/telegram/commands`, {
         headers: { "x-code": TEST_ADMIN_CODE },
       });
@@ -258,7 +253,6 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
       assert.ok(getData.commands.some((c: any) => c.command === "club"));
       assert.ok(getData.commands.some((c: any) => c.command === "help"));
 
-      // 3. Add a custom /rules command and save + sync to Telegram
       const nextCommands = [
         ...getData.commands,
         {
@@ -282,7 +276,6 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
       assert.ok(syncedMenuCommands.some((c) => c.command === "rules"));
       assert.ok(syncedMenuCommands.some((c) => c.command === "table"));
 
-      // 4. Simulate incoming Telegram commands via webhook
       const sendUpdate = async (updateId: number, text: string) => {
         const res = await originalFetch(`${baseUrl}/api/telegram/bot-webhook`, {
           method: "POST",
@@ -314,7 +307,6 @@ describe("Telegram Bot Bindings Inspector & Unbinder API", () => {
       assert.ok(sentMessages[3].text.includes("/rules") && sentMessages[3].text.includes("/table"));
       assert.ok(sentMessages[4].text.includes("Привет, Максим!"));
 
-      // 5. Reset back to defaults cleanly
       const resetRes = await originalFetch(`${baseUrl}/api/admin/telegram/commands/reset`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-code": TEST_ADMIN_CODE },

@@ -1,6 +1,3 @@
-// Telegram match/award notifications, season/cup generator & dual-time / RPL-Cup date separation
-// Extracted from server.ts (27 top-level statements).
-
 import crypto2 from "crypto";
 
 export function registerScheduleTgModule(__srvCtx: any) {
@@ -380,17 +377,13 @@ function ensureSeasonFriendlies(y0: any) {
   if (!__srvCtx.db) return;
   const nt = __srvCtx.ensureNationalTeam();
   const natMatches = [
-    // Пауза 21 сентября — 6 октября (16 дней): 3 статусных матча сборной
     { id: `nt_${y}_1`, opponent: "\u0418\u0440\u0430\u043D", date: `${y}-09-25`, time: "19:30", home: true, stadium: "\xAB\u0412\u0422\u0411 \u0410\u0440\u0435\u043D\u0430\xBB (\u0433. \u041C\u043E\u0441\u043A\u0432\u0430)", city: "\u041C\u043E\u0441\u043A\u0432\u0430" },
     { id: `nt_${y}_2`, opponent: "\u0421\u0435\u0440\u0431\u0438\u044F", date: `${y}-09-29`, time: "20:00", home: false, stadium: "\u0421\u0442\u0430\u0434\u0438\u043E\u043D \xAB\u0420\u0430\u0439\u043A\u043E \u041C\u0438\u0442\u0438\u0447\xBB (\u0433. \u0411\u0435\u043B\u0433\u0440\u0430\u0434)", city: "\u0411\u0435\u043B\u0433\u0440\u0430\u0434" },
     { id: `nt_${y}_3`, opponent: "\u041A\u0430\u043C\u0435\u0440\u0443\u043D", date: `${y}-10-04`, time: "17:00", home: true, stadium: "\xAB\u0413\u0430\u0437\u043F\u0440\u043E\u043C \u0410\u0440\u0435\u043D\u0430\xBB (\u0433. \u0421\u0430\u043D\u043A\u0442-\u041F\u0435\u0442\u0435\u0440\u0431\u0443\u0440\u0433)", city: "\u0421\u0430\u043D\u043A\u0442-\u041F\u0435\u0442\u0435\u0440\u0431\u0443\u0440\u0433" },
-    // Пауза 9–17 ноября (9 дней): 2 матча сборной
     { id: `nt_${y}_4`, opponent: "\u0423\u0437\u0431\u0435\u043A\u0438\u0441\u0442\u0430\u043D", date: `${y}-11-12`, time: "19:30", home: true, stadium: "\u0421\u0442\u0430\u0434\u0438\u043E\u043D \u0424\u041A \xAB\u041A\u0440\u0430\u0441\u043D\u043E\u0434\u0430\u0440\xBB (\u0433. \u041A\u0440\u0430\u0441\u043D\u043E\u0434\u0430\u0440)", city: "\u041A\u0440\u0430\u0441\u043D\u043E\u0434\u0430\u0440" },
     { id: `nt_${y}_5`, opponent: "\u0421\u0438\u0440\u0438\u044F", date: `${y}-11-16`, time: "19:00", home: true, stadium: "\xAB\u0412\u043E\u043B\u0433\u043E\u0433\u0440\u0430\u0434 \u0410\u0440\u0435\u043D\u0430\xBB (\u0433. \u0412\u043E\u043B\u0433\u043E\u0433\u0440\u0430\u0434)", city: "\u0412\u043E\u043B\u0433\u043E\u0433\u0440\u0430\u0434" },
-    // Пауза 23–31 марта (9 дней): 2 матча сборной
     { id: `nt_${y}_6`, opponent: "\u0411\u0435\u043B\u0430\u0440\u0443\u0441\u044C", date: `${y + 1}-03-26`, time: "20:00", home: false, stadium: "\u0421\u0442\u0430\u0434\u0438\u043E\u043D \xAB\u0414\u0438\u043D\u0430\u043C\u043E\xBB (\u0433. \u041C\u0438\u043D\u0441\u043A)", city: "\u041C\u0438\u043D\u0441\u043A" },
     { id: `nt_${y}_7`, opponent: "\u041F\u0430\u0440\u0430\u0433\u0432\u0430\u0439", date: `${y + 1}-03-30`, time: "19:30", home: true, stadium: "\u0411\u041A\u041B\u0410 \xAB\u041B\u0443\u0436\u043D\u0438\u043A\u0438\xBB (\u0433. \u041C\u043E\u0441\u043A\u0432\u0430)", city: "\u041C\u043E\u0441\u043A\u0432\u0430" },
-    // Пауза 1–9 июня (9 дней): 2 матча сборной
     { id: `nt_${y}_8`, opponent: "\u041D\u0438\u0433\u0435\u0440\u0438\u044F", date: `${y + 1}-06-04`, time: "19:00", home: true, stadium: "\xAB\u0420\u043E\u0441\u0442\u043E\u0432 \u0410\u0440\u0435\u043D\u0430\xBB (\u0433. \u0420\u043E\u0441\u0442\u043E\u0432-\u043D\u0430-\u0414\u043E\u043D\u0443)", city: "\u0420\u043E\u0441\u0442\u043E\u0432-\u043D\u0430-\u0414\u043E\u043D\u0443" },
     { id: `nt_${y}_9`, opponent: "\u042D\u043A\u0432\u0430\u0434\u043E\u0440", date: `${y + 1}-06-08`, time: "20:00", home: false, stadium: "\xAB\u0410\u043B\u044C-\u041C\u0430\u043A\u0442\u0443\u043C\xBB (\u0433. \u0414\u0443\u0431\u0430\u0439, \u043D\u0435\u0439\u0442\u0440\u0430\u043B\u044C\u043D\u043E\u0435 \u043F\u043E\u043B\u0435)", city: "\u0414\u0443\u0431\u0430\u0439" }
   ];
@@ -402,17 +395,13 @@ function ensureSeasonFriendlies(y0: any) {
   }
   const ntU21 = __srvCtx.ensureNationalTeam("u21");
   const u21Matches = [
-    // Пауза 21 сентября — 6 октября (16 дней): матчи молодёжной сборной U21
     { id: `nt_u21_${y}_1`, opponent: "Иран U21", date: `${y}-09-24`, time: "17:00", home: true, stadium: "«Арена Химки» (г. Химки)", city: "Химки" },
     { id: `nt_u21_${y}_2`, opponent: "Сербия U21", date: `${y}-09-28`, time: "18:00", home: false, stadium: "Стадион «Караджордже» (г. Нови-Сад)", city: "Нови-Сад" },
     { id: `nt_u21_${y}_3`, opponent: "Казахстан U21", date: `${y}-10-03`, time: "16:00", home: true, stadium: "«Ак Барс Арена» (г. Казань)", city: "Казань" },
-    // Пауза 9–17 ноября (9 дней)
     { id: `nt_u21_${y}_4`, opponent: "Узбекистан U21", date: `${y}-11-11`, time: "17:30", home: true, stadium: "«Солидарность Самара Арена» (г. Самара)", city: "Самара" },
     { id: `nt_u21_${y}_5`, opponent: "Беларусь U21", date: `${y}-11-15`, time: "16:30", home: true, stadium: "Стадион «Арсенал» (г. Тула)", city: "Тула" },
-    // Пауза 23–31 марта (9 дней)
     { id: `nt_u21_${y}_6`, opponent: "Беларусь U21", date: `${y + 1}-03-25`, time: "18:00", home: false, stadium: "«Борисов-Арена» (г. Борисов)", city: "Борисов" },
     { id: `nt_u21_${y}_7`, opponent: "Турция U21", date: `${y + 1}-03-29`, time: "17:00", home: true, stadium: "Стадион «Фишт» (г. Сочи)", city: "Сочи" },
-    // Пауза 1–9 июня (9 дней)
     { id: `nt_u21_${y}_8`, opponent: "Египет U21", date: `${y + 1}-06-03`, time: "17:30", home: true, stadium: "«Стадион Нижний Новгород» (г. Нижний Новгород)", city: "Нижний Новгород" },
     { id: `nt_u21_${y}_9`, opponent: "Сербия U21", date: `${y + 1}-06-07`, time: "18:00", home: true, stadium: "«Ростех Арена» (г. Калининград)", city: "Калининград" }
   ];
@@ -428,8 +417,8 @@ function genSeason(start: any, name: any, opts: any) {
   __srvCtx.db.settings.season = name;
   const season = name;
   if (opts?.realStart && /^\d{4}-\d{2}-\d{2}$/.test(opts.realStart)) __srvCtx.db.settings.realStartDate = opts.realStart;
-  const dow = (d: any) => (/* @__PURE__ */ new Date(d + "T12:00:00Z")).getUTCDay();
-  let superCupDay = /^\d{4}-\d{2}-\d{2}$/.test(String(start)) ? String(start) : `${(/* @__PURE__ */ new Date()).getUTCFullYear()}-07-18`;
+  const dow = (d: any) => ( new Date(d + "T12:00:00Z")).getUTCDay();
+  let superCupDay = /^\d{4}-\d{2}-\d{2}$/.test(String(start)) ? String(start) : `${( new Date()).getUTCFullYear()}-07-18`;
   while (dow(superCupDay) !== 6) superCupDay = __srvCtx.addDays(superCupDay, 1);
   const sat0 = __srvCtx.addDays(superCupDay, 7);
   const y0 = parseInt(superCupDay.slice(0, 4), 10);
@@ -841,7 +830,6 @@ function advanceCup() {
     }
   }
 
-  // Resolve 1/8 RPL winners -> 1/4 Пути РПЛ, and 1/8 RPL losers vs 1/8 Регионов winners -> 1/8 Пути регионов (Этап 2)
   const r16Done = existingR16.length >= 8 && existingR16.every((f: any) => f.status === "done");
   const regR16 = __srvCtx.seasonFx().filter((f: any) => f.comp === "cup" && f.cupStage === "regions_r16");
   const regR16Done = regR16.length >= 4 && regR16.every((f: any) => f.status === "done");
@@ -1194,8 +1182,8 @@ function realAt(f: any) {
     const ss = String(Math.min(59, Math.max(0, Number(m[3] || 0)))).padStart(2, "0");
     t = `${hh}:${mm}:${ss}`;
   }
-  const dt = /* @__PURE__ */ new Date(`${d}T${t}+03:00`);
-  return Number.isFinite(dt.getTime()) ? dt : /* @__PURE__ */ new Date("2026-11-07T12:00:00+03:00");
+  const dt =  new Date(`${d}T${t}+03:00`);
+  return Number.isFinite(dt.getTime()) ? dt :  new Date("2026-11-07T12:00:00+03:00");
 }
 
 const LINEUP_LOCK_BEFORE_MS = 10 * 60 * 1000;
@@ -1231,8 +1219,8 @@ function enforceRplCupGameDateSeparation(seasonFixtures: any) {
   const rplDates = new Set(seasonFixtures.filter((f: any) => f.comp === "rpl").map((f: any) => f.gameDate || f.date).filter(Boolean));
   const cupRplFx = seasonFixtures.filter((f: any) => isCupRplPath(f));
   const cupRplDates = new Set(cupRplFx.map((f: any) => f.gameDate || f.date).filter(Boolean));
-  const lockedStatuses = /* @__PURE__ */ new Set(["done", "live", "generating", "queued"]);
-  const dateShiftMap = /* @__PURE__ */ new Map();
+  const lockedStatuses =  new Set(["done", "live", "generating", "queued"]);
+  const dateShiftMap =  new Map();
   for (const f of cupRplFx) {
     const gd = f.gameDate || f.date;
     if (!gd || !rplDates.has(gd)) continue;
@@ -1307,11 +1295,11 @@ function mainTourBlockKeyForFx(f: any) {
 
 function enforceRplCupRealDateSeparation(seasonFixtures: any) {
   let changed = false;
-  const lockedStatuses = /* @__PURE__ */ new Set(["done", "live", "generating", "queued"]);
-  const mainTourComps = /* @__PURE__ */ new Set(["rpl", "cup", "supercup"]);
+  const lockedStatuses =  new Set(["done", "live", "generating", "queued"]);
+  const mainTourComps =  new Set(["rpl", "cup", "supercup"]);
   const mainFx = seasonFixtures.filter((f: any) => mainTourComps.has(f.comp));
   const findConflict = () => {
-    const byDate = /* @__PURE__ */ new Map<string, Map<string, any[]>>();
+    const byDate =  new Map<string, Map<string, any[]>>();
     for (const f of mainFx) {
       if (!f.realDate) continue;
       const key = mainTourBlockKeyForFx(f);
@@ -1347,7 +1335,6 @@ function enforceRplCupRealDateSeparation(seasonFixtures: any) {
   while ((conflict = findConflict()) && guard++ < 400) {
     const occupied = new Set(mainFx.map((f: any) => f.realDate).filter(Boolean));
     const hasLockedOnDay = conflict.entries.some((e) => e.locked);
-    // Keep one block on conflict.date (prefer locked, otherwise Supercup, then RPL, then Cup)
     const priority = (k: any) => (k === "supercup" ? 0 : k.startsWith("rpl_") ? 1 : 2);
     const ordered = [...conflict.entries].sort((a, b) => (a.locked === b.locked ? priority(a.key) - priority(b.key) : a.locked ? -1 : 1));
     const toMove = hasLockedOnDay ? conflict.unlockedEntries : ordered.slice(1);
@@ -1371,7 +1358,7 @@ function ensureDualTimes(targetSeason: any, force = false) {
   const seasonFixtures = __srvCtx.db.fixtures.filter((f: any) => f.season === season);
   if (!seasonFixtures.length) return false;
   let changed = false;
-  const baseRealStart = __srvCtx.db.settings.realStartDate || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  const baseRealStart = __srvCtx.db.settings.realStartDate || ( new Date()).toISOString().slice(0, 10);
   seasonFixtures.forEach((f: any) => {
     if (!f.gameDate || force) {
       if (f.gameDate !== f.date) changed = true;
@@ -1383,10 +1370,10 @@ function ensureDualTimes(targetSeason: any, force = false) {
     }
   });
   if (force && enforceRplCupGameDateSeparation(seasonFixtures)) changed = true;
-  const rplCupComps = /* @__PURE__ */ new Set(["rpl", "cup", "supercup"]);
+  const rplCupComps =  new Set(["rpl", "cup", "supercup"]);
   const hasSupercupInSeason = seasonFixtures.some((f: any) => f.comp === "supercup");
   const rplAndCupFx = seasonFixtures.filter((f: any) => rplCupComps.has(f.comp));
-  const tourBlocks = /* @__PURE__ */ new Map();
+  const tourBlocks =  new Map();
   rplAndCupFx.forEach((f: any) => {
     const tourKey = mainTourBlockKeyForFx(f);
     if (!tourKey) return;
@@ -1466,7 +1453,6 @@ function ensureDualTimes(targetSeason: any, force = false) {
         motFi = block.fixtures.findIndex((fxItem: any) => __srvCtx.getMatchOfTheTourInfo(fxItem).isMatchOfTheTour);
       }
       if (motFi >= 0 && randomTimes.length >= 2) {
-        // Ставим «Матч тура» на прайм-тайм (вечерний слот ~19:00–20:30, не в ночной слот 00:30–02:00)
         const toMin = (hhmm: string) => {
           const [h, m] = String(hhmm || "14:00").split(":").map(Number);
           return (Number.isFinite(h) ? h : 14) * 60 + (Number.isFinite(m) ? m : 0);
@@ -1499,7 +1485,7 @@ function ensureDualTimes(targetSeason: any, force = false) {
     if (enforceRplCupRealDateSeparation(seasonFixtures)) changed = true;
   } else if (hasMissingReal) {
     let maxExistingDate = "";
-    const reservedDates = /* @__PURE__ */ new Set();
+    const reservedDates =  new Set();
     for (const f of rplAndCupFx) {
       if (validDateRe.test(String(f.realDate || ""))) {
         reservedDates.add(f.realDate);
@@ -1536,14 +1522,13 @@ function ensureDualTimes(targetSeason: any, force = false) {
     });
   }
 
-  // FNL track: runs in parallel with RPL/Cup (1 FNL round per day), strictly AFTER Supercup
   const supercupDates = new Set(
     seasonFixtures.filter((f: any) => f.comp === "supercup" && validDateRe.test(String(f.realDate || ""))).map((f: any) => f.realDate)
   );
   const maxSupercupDate = Array.from(supercupDates).sort().pop() || "";
   const fnlFx = seasonFixtures.filter((f: any) => f.comp === "fnl");
   if (fnlFx.length) {
-    const fnlBlocksMap = /* @__PURE__ */ new Map();
+    const fnlBlocksMap =  new Map();
     fnlFx.forEach((f: any) => {
       const key = mainTourBlockKeyForFx(f);
       if (!fnlBlocksMap.has(key)) {
@@ -1615,7 +1600,6 @@ function ensureDualTimes(targetSeason: any, force = false) {
     }
   }
 
-  // Other leagues (2LA, 2LB, Media) also start strictly after Supercup when Supercup exists
   const lowerStartBase = hasSupercupInSeason
     ? (maxSupercupDate ? __srvCtx.addDays(maxSupercupDate, 1) : __srvCtx.addDays(baseRealStart, 1))
     : baseRealStart;

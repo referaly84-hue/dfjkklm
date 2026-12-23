@@ -152,15 +152,13 @@ export interface StadiumMatchPlanRecord {
   comp: string;
   homeTeamId: string;
   awayTeamId: string;
-  // Home configuration
   homeTicketPriceRub: number;
-  homeQuotaChoicePct: number; // Friendly: 0..50 chosen by home club; RPL fixed 7; FNL/Cup fixed 10
+  homeQuotaChoicePct: number;
   showActivities: ShowActivityId[];
   starArtistName: string;
   bannerText: string;
   homeOutreach: FanOutreachId[];
   homeAppealText: string;
-  // User-authored Creative Workshop fields (home)
   customShowTitle?: string;
   customShowText?: string;
   customShowBudgetRub?: number;
@@ -169,19 +167,16 @@ export interface StadiumMatchPlanRecord {
   creativePreviewHome?: StadiumCreativePreviewRecord | null;
   homeUpdatedAt?: string | null;
   homeConfiguredByClub?: boolean;
-  // Away configuration
   awayPaymentGuarantee: boolean;
-  awayBuyoutPct: number; // 0..100 (% of effective away quota bought out by away club)
-  awayResalePriceRub: number; // Resale price to own away fans in RUB (0 .. homeTicketPriceRub)
+  awayBuyoutPct: number;
+  awayResalePriceRub: number;
   awayOutreach: FanOutreachId[];
   awayAppealText: string;
-  // User-authored Creative Workshop fields (away)
   customAwayPlanText?: string;
   customAwayBudgetRub?: number;
   creativePreviewAway?: StadiumCreativePreviewRecord | null;
   awayUpdatedAt?: string | null;
   awayConfiguredByClub?: boolean;
-  // League mandatory Match of the Tour enforcement flag
   autoActivatedMotShow?: boolean;
   rewardedKeys?: string[];
   aiEval?: StadiumAiEvalRecord | null;
@@ -277,8 +272,8 @@ export interface MatchdayAttendanceForecast {
   isMatchOfTheTour: boolean;
   motCompliant: boolean;
   motMissingCount: number;
-  homeSupportScore: number; // 0..100
-  awaySupportScore: number; // 0..100
+  homeSupportScore: number;
+  awaySupportScore: number;
   atmosphereLabel: string;
   priceFairnessLabel: string;
   quotaRule: QuotaRuleResolution;
@@ -554,7 +549,7 @@ export interface CommunityActivityRecord {
 
 export interface ClubFanRatingRecord {
   teamId: string;
-  fanPoints: number; // dynamic off-field Peoples Rating 10..100 (starts at 35, decays on inactivity/show-off/broken promises)
+  fanPoints: number;
   adminFanOffset?: number;
   totalActions: number;
   sincereActions: number;
@@ -712,11 +707,6 @@ export function getDefaultTicketPriceRub(comp?: string, homeComp?: string): numb
   return 350;
 }
 
-/**
- * Mandatory base matchday organization payment (stadium maintenance, security/stewards,
- * utilities, turnstiles, medical & pitch prep). Calibrated > 105 RUB (1 EUR) per seat
- * so dumping tickets at ~1 EUR ALWAYS produces a realistic financial loss even at 100% fill.
- */
 export function getBaseMatchOrgCostRub(comp?: string, homeComp?: string, capacity = 15000): number {
   const cap = Math.max(500, Math.round(Number(capacity || 15000)));
   const c = String(comp || homeComp || "rpl").toLowerCase();
@@ -1059,7 +1049,6 @@ export function ensureClubFanRating(
             String(b.createdAt || "").localeCompare(String(a.createdAt || ""))
         );
 
-  // Sync overdue active promises -> broken
   const teamPromises: CommunityPromiseRecord[] = precomputed
     ? (precomputed.promisesByTeam.get(teamId) || [])
     : (db.communityPromises || []).filter((p: any) => p && p.teamId === teamId);
@@ -1132,7 +1121,6 @@ export function ensureClubFanRating(
       rec.showoffActions += 1;
     }
 
-    // Only non-showoff acts contribute to community pillars
     if (sinScore >= 40) {
       if (a.dayKind === "ordinary_weekday") rec.weekdayActions += 1;
       else if (a.dayKind === "weekend_off") rec.weekendOffActions += 1;
@@ -1155,7 +1143,6 @@ export function ensureClubFanRating(
   rec.uniqueCategories = Array.from(catSet);
   rec.avgSincerity = acts.length > 0 ? Math.round(sinceritySum / acts.length) : 0;
 
-  // Compute inactivity decay strictly from last genuine community work (show-off stunts do NOT reset the clock)
   let daysSince = 0;
   if (lastSincereDate) {
     daysSince = Math.max(0, diffDaysIso(currentGameDate, lastSincereDate));
@@ -1298,7 +1285,6 @@ export function getOrBuildDefaultPlan(
         settled: false,
       };
 
-  // For AI-managed (unowned) clubs, populate smart realistic pre-match stadium behavior before simulation/preview
   const hOwned = ctx.isClubOwned(f.home);
   const aOwned = ctx.isClubOwned(f.away);
   const motInfo = ctx.getMatchOfTheTourInfo(f);
@@ -1341,7 +1327,6 @@ export function getOrBuildDefaultPlan(
     }
   }
 
-  // Enforce fixed league quotas; friendly matches keep club-chosen 0..50% quota
   if (comp === "friendly" && !(f?.neutralField || ctx.isFinalMatch(f))) {
     const rawPct = plan.homeQuotaChoicePct ?? 10;
     plan.homeQuotaChoicePct = clamp(Math.round(Number.isFinite(Number(rawPct)) ? Number(rawPct) : 10), 0, 50);
@@ -1353,8 +1338,6 @@ export function getOrBuildDefaultPlan(
   plan.customOutreachBudgetRub = clamp(Math.round(Number(plan.customOutreachBudgetRub || 0)), 0, 10_000_000);
   plan.customAwayBudgetRub = clamp(Math.round(Number(plan.customAwayBudgetRub || 0)), 0, 10_000_000);
 
-  // Mandatory "Матч тура" activities rule!
-  // Satisfied by either user-authored custom show program OR legacy show activities; if skipped before kickoff, auto-enforce base package.
   const hasCustomMotShow = String(plan.customShowText || "").trim().length >= 18 &&
     (Number(plan.customShowBudgetRub || 0) >= 150_000 || plan.showActivities.length >= 1 || String(plan.customOutreachText || "").trim().length >= 15);
   if (opts?.autoEnforceMot && motInfo.isMatchOfTheTour && !hasCustomMotShow) {
@@ -1376,7 +1359,6 @@ export function getOrBuildDefaultPlan(
     }
   }
 
-  // Allow full club-set average ticket price 1..100000 RUB (~0.01..952 EUR) and resale price <= homeTicketPriceRub
   plan.homeTicketPriceRub = clamp(Math.round(Number(plan.homeTicketPriceRub ?? defPrice)), 1, 100_000);
   if (plan.awayBuyoutPct > 0) {
     plan.awayResalePriceRub = clamp(Math.round(Number(plan.awayResalePriceRub ?? plan.homeTicketPriceRub)), 0, plan.homeTicketPriceRub);
@@ -1622,7 +1604,6 @@ export async function evaluateSeasonTicketDemand(
   const priceRub = clamp(Math.round(Number(params.priceRub || effectiveAnchor)), 1, 500_000);
   const ratio = priceRub / effectiveAnchor;
 
-  // Loyalty base from league tier + People's Rating (community goodwill) + cup bonus
   const fan = ensureClubFanRating(ctx, teamId);
   const communityBoost = clamp((Number(fan?.fanPoints || 35) - 35) / 180, 0, 0.22);
   const compBaseFill =
@@ -1756,10 +1737,6 @@ export async function evaluateSeasonTicketDemand(
   };
 }
 
-/**
- * Realistic price-elasticity bounds for walk-up single-ticket spectators.
- * Very high ticket prices (e.g. 5x..30x above fair anchor) collapse walk-up buyers to literally 2..15 people.
- */
 export function computePriceDemandBounds(
   priceRub: number,
   fairAnchorRub: number,
@@ -1775,7 +1752,6 @@ export function computePriceDemandBounds(
   let minWalkUpHome = 0;
 
   if (ratio <= 0.35) {
-    // Ultra-cheap / 1 EUR dumping -> almost full arena of eager fans
     minWalkUpHome = Math.round(walkUpHomeMaxSeats * 0.78);
     maxWalkUpHome = walkUpHomeMaxSeats;
   } else if (ratio <= 0.75) {
@@ -1787,11 +1763,9 @@ export function computePriceDemandBounds(
     const capFrac = clamp(Math.pow(1.35 / ratio, 2.35), 0.002, 1);
     maxWalkUpHome = Math.max(2, Math.round(walkUpHomeMaxSeats * capFrac));
   } else {
-    // Extremely high price -> literally a couple of people ("пару человек")
     maxWalkUpHome = clamp(Math.round(14 * Math.pow(8.5 / ratio, 1.3)), 2, 14);
   }
 
-  // Direct away fans also refuse absurd ticket prices (unless away club bought out & subsidized resale)
   const rawAwayDirectLeft = Math.max(0, awayQuotaSeats - awayBoughtSeats);
   let maxAwayDirect = rawAwayDirectLeft;
   if (rawAwayDirectLeft <= 0) {
@@ -1943,10 +1917,9 @@ function estimateSeasonPassTurnout(ctx: StadiumActivitiesServerContext, f: any, 
   );
   const isDerby = !!(dv && !dv.principled);
   const r = seededRandFromStr(`st_turnout:${f.id}:${f.home}`);
-  // Обычно приходят 88–95% владельцев (кто-то может заболеть, иметь срочные планы или пропустить рядовой матч)
   const baseRate = isMatchOfTour || isDerby || ctx.isFinalMatch(f)
-    ? 0.92 + r * 0.03   // 92%–95% на топ-матчах / дерби
-    : 0.88 + r * 0.04;  // 88%–92% на рядовых матчах
+    ? 0.92 + r * 0.03
+    : 0.88 + r * 0.04;
   const rate = clamp(baseRate, 0.88, 0.95);
   return clamp(Math.round(seasonPassHolders * rate), 1, Math.round(seasonPassHolders));
 }
@@ -1975,7 +1948,6 @@ export function previewMatchdayAttendance(
 
   const awayBoughtSoldSeats = Math.min(awayFans, base.awayBoughtSeats);
   const awayDirectSoldSeats = Math.max(0, awayFans - base.awayBoughtSeats);
-  // Владельцы абонементов заходят бесплатно (0 ₽), платят только покупатели разовых билетов и гостевой сектор
   const homeGateRevenueRub =
     walkUpHomeFans * base.homeTicketPriceRub +
     base.awayBoughtSeats * base.homeTicketPriceRub +
@@ -2064,7 +2036,6 @@ export function saveFixtureStadiumAiEvalFromMatch(
   const awayFans = clamp(rawAwayVal, 0, Math.min(base.awayQuotaSeats, bounds.maxAwayTotal, clampedTotal));
 
   const rawHomeVal = Math.max(0, clampedTotal - awayFans);
-  // Enforce walk-up price elasticity while preserving already-paid season-ticket turnout
   const walkUpRaw = Math.max(0, rawHomeVal - seasonPassAttendees);
   const walkUpClamped = clamp(walkUpRaw, bounds.minWalkUpHome, bounds.maxWalkUpHome);
   const homeFans = clamp(seasonPassAttendees + walkUpClamped, 0, base.homeQuotaSeats);
@@ -2189,7 +2160,6 @@ export function buildStadiumMatchImpact(ctx: StadiumActivitiesServerContext, f: 
     isDerby: !!(dv && !dv.principled),
     isRivalry: !!(dv && dv.principled),
     autoActivatedMotShow: !!plan.autoActivatedMotShow,
-    // Present only after Part 1 / match AI evaluation has run:
     aiEval,
     totalAttendance: aiEval?.totalAttendance ?? null,
     homeFans: aiEval?.homeFans ?? null,
@@ -2216,7 +2186,6 @@ export function settleMatchdayStadium(
   const plan = getOrBuildDefaultPlan(ctx, f, { persist: true, autoEnforceMot: true });
   const base = computePreMatchPlanCosts(ctx, f, plan);
 
-  // Pull AI evaluation strictly from match ctx or saved plan; never invent offline attendance numbers
   if (!plan.aiEval && m?.ctx?.stadiumAiEval) {
     saveFixtureStadiumAiEvalFromMatch(ctx, f, m.ctx.stadiumAiEval);
   }
@@ -2238,7 +2207,6 @@ export function settleMatchdayStadium(
 
   const awayBoughtSoldSeats = Math.min(awayFans, base.awayBoughtSeats);
   const awayDirectSoldSeats = Math.max(0, awayFans - base.awayBoughtSeats);
-  // Владельцы абонементов заходят на домашний матч бесплатно (0 ₽)
   const homeGateRevenueRub =
     walkUpHomeFans * base.homeTicketPriceRub +
     base.awayBoughtSeats * base.homeTicketPriceRub +
@@ -2270,7 +2238,6 @@ export function settleMatchdayStadium(
   }
   const showHighlights = showParts.join(" · ");
 
-  // Update stadium attendance record if broken
   let recordBroken = false;
   const stId = ctx.resolveFixtureStadiumId(f);
   const stRec = stId ? ctx.findStadiumById(stId) : null;
@@ -2372,7 +2339,6 @@ export function settleMatchdayStadium(
     m.attendance = f.attendance;
   }
 
-  // Settle club budgets (EUR conversion at 105 RUB = 1 EUR)
   const hTeam = ctx.team(f.home);
   const aTeam = ctx.team(f.away);
   const hName = ctx.tn(f.home);
@@ -2421,8 +2387,6 @@ export function settleMatchdayStadium(
     });
   }
 
-  // NOTE: "Народный рейтинг" is NOT affected by matchday spectator attendance, ticket prices, or stadium shows.
-  // Matchday settlement only updates stadium attendance, club ticket revenue, and stadium records.
   return settlement;
 }
 
@@ -2507,7 +2471,6 @@ export function getPeoplesRatingLeaderboard(ctx: StadiumActivitiesServerContext)
       const rec = ensureClubFanRating(ctx, t.id, precomp);
       const acts: CommunityActivityRecord[] = precomp.actsByTeam.get(t.id) || [];
 
-      // 4 pillars computed strictly from genuine off-field community work, modulated by freshness (inactivity fades pillars!)
       const freshnessFactor =
         rec.daysSinceLastAction <= 7
           ? 1.0
@@ -2991,7 +2954,6 @@ function analyzeFreeFormSignals(text: string, prevDescriptions: string[]) {
     return p.length >= 14 && (p === txt || (txt.length >= 24 && (p.includes(txt.slice(0, 22)) || txt.includes(p.slice(0, 22)))));
   });
 
-  // Only treat cameras/PR as hostile when they weren't explicitly banished by "без камер/без прессы"
   const explicitAntiPr = quietMatches.length > 0 && prMatches.length <= quietMatches.length;
   const effectivePrHits = explicitAntiPr ? 0 : prMatches.length;
 
@@ -3175,7 +3137,6 @@ async function evaluateCommunityImpact(
   const fullText = `${description} ${userResolution}`.trim();
   const fullSig = analyzeFreeFormSignals(fullText, prevDescriptions);
 
-  // Resolution overrides initial plan tone if user fixed a mistake on the spot (e.g. sent cameras away!)
   const resolvedCancelledPr = resSig.quietHits > 0 && resSig.prHits === 0;
   const effMedia: CommunityMediaMode = resolvedCancelledPr
     ? "quiet"
@@ -3190,7 +3151,6 @@ async function evaluateCommunityImpact(
         ? "proxy"
         : fullSig.inferredEffort;
 
-  // Detect if someone mentioned calling/inviting players in resolution when none were selected initially
   const broughtPlayersOnSpot = participants.length === 0 && /вызва[а-яё]*\s+игрок|привез[а-яё]*\s+состав|позва[а-яё]*\s+ребят\s+из\s+основ|подтяну[а-яё]*\s+футболист/i.test(userResolution);
   const effPartCount = broughtPlayersOnSpot ? 2 : participants.length;
 
@@ -3278,7 +3238,6 @@ async function evaluateCommunityImpact(
   let reactionText = "";
   let sinceritySummary = "";
 
-  // Ask Gemini to judge the user's actual free-form story + live resolution honestly!
   let source: "ai" | "fallback" = "fallback";
   if (!fullSig.isGibberish && ctx.hasLLM?.() && ctx.llmJSON && ctx.aiCtxRun) {
     try {
@@ -3309,7 +3268,6 @@ async function evaluateCommunityImpact(
       if (aiRes && typeof aiRes === "object") {
         const aiSin = Number(aiRes.sincerityScore);
         if (Number.isFinite(aiSin)) {
-          // Blend AI judgment (60%) with structural heuristics (40%), keeping matchday & duplicate limits intact
           let blended = Math.round(clamp(aiSin, 0, 100) * 0.6 + sincerityScore * 0.4);
           if (dateInfo.dayKind === "matchday") blended = Math.min(blended, 62);
           if (planSig.isDuplicate || resSig.isDuplicate) blended = Math.min(blended, 42);
@@ -3344,7 +3302,6 @@ async function evaluateCommunityImpact(
     });
   }
 
-  // Final deltaPoints calculation from calibrated sincerityScore + weekday + promises + effort
   const spamDamp = recentSameWeekCount === 0 ? 1.0 : recentSameWeekCount === 1 ? 0.85 : recentSameWeekCount === 2 ? 0.6 : 0.35;
   const diversityBonus = isNewCause ? 1.12 : 0.96;
   const coachFactor = includeCoach ? 1.12 : 1.0;
@@ -3780,7 +3737,6 @@ function validateAndBuildVisitInput(ctx: StadiumActivitiesServerContext, teamId:
 }
 
 export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivitiesServerContext) {
-  // Public People's Rating Leaderboard ("Народный рейтинг" — off-field community work!)
   app.get("/api/stadium/peoples-rating", (req: Request, res: Response) => {
     try {
       const comp = String(req.query.comp || "").trim().toLowerCase();
@@ -3798,7 +3754,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Club Off-Field Community Hub ("Работа с обществом вне поля")
   app.get("/api/club/community-hub", ctx.needClub, (req: any, res: Response) => {
     try {
       const hub = getClubCommunityHub(ctx, req.tid);
@@ -3809,7 +3764,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Credit 1 watched + clicked ad (long or short) toward the current community task (max 5 tasks / 24h)
   app.post("/api/club/community/ad-credit", ctx.needClub, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3831,7 +3785,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Step 1 of interactive visit: User's free-form plan -> spawns live dynamic scene at venue
   app.post("/api/club/community/start", ctx.needClub, async (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3910,7 +3863,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Cancel / re-plan an unresolved visit
   app.post("/api/club/community/cancel", ctx.needClub, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3925,7 +3877,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Step 2 of interactive visit: User writes own free-form resolution -> evaluate sincerity & commit!
   app.post("/api/club/community/resolve", ctx.needClub, async (req: any, res: Response) => {
     try {
       const b = req.body || {};
@@ -4012,7 +3963,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Direct single-step endpoint (compatible with free-form inputs)
   app.post("/api/club/community/activity", ctx.needClub, async (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -4057,7 +4007,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Public Matchday Tickets/Show/Attendance snapshot for Match page
   app.get("/api/stadium/activities/fixture/:id", (req: Request, res: Response) => {
     try {
       const f = ctx.fx(String(req.params.id || ""));
@@ -4074,7 +4023,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Club Matchday Hub
   app.get("/api/club/matchday-hub", ctx.needClub, (req: any, res: Response) => {
     try {
       const hub = getClubMatchdayHub(ctx, req.tid);
@@ -4085,7 +4033,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Home Club updates Ticket Price (RUB), Friendly Away Quota (0..50%), Pre-Match Creative Show & Audience Campaign
   app.post("/api/club/stadium/plan", ctx.needClub, (req: any, res: Response) => {
     try {
       const b = req.body || {};
@@ -4145,7 +4092,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
         plan.homeAppealText = String(b.homeAppealText || "").trim().slice(0, 160);
       }
 
-      // User-authored Creative Workshop fields
       if (b.customShowTitle !== undefined) {
         plan.customShowTitle = String(b.customShowTitle || "").trim().slice(0, 80);
       }
@@ -4175,7 +4121,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
         plan.awayBuyoutPct = 0;
       }
 
-      // Check VLF Bank spending limit and budget can reasonably cover show & audience costs
       const tObj = ctx.team(req.tid);
       const showCostEur = rubToEur(preview.homeShowCostRub + preview.homeOutreachCostRub);
       if (showCostEur > 0 && req.me?.role !== "admin") {
@@ -4208,7 +4153,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Away Club buys out away tickets from active quota, sets fan resale price, creates custom away campaign
   app.post("/api/club/stadium/away-tickets", ctx.needClub, (req: any, res: Response) => {
     try {
       const b = req.body || {};
@@ -4308,7 +4252,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Live Interactive AI Producer & Crowd Buzz preview for user-authored matchday ideas
   app.post("/api/club/stadium/creative-preview", ctx.needClub, async (req: any, res: Response) => {
     try {
       const b = req.body || {};
@@ -4442,7 +4385,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Submit Season Ticket ("Абонементы") parameters — strictly 1 time per season and BEFORE first RPL match; AI evaluates total buyers once upon Admin check
   app.post("/api/club/stadium/season-tickets", ctx.needClub, async (req: any, res: Response) => {
     try {
       const b = req.body || {};
@@ -4512,7 +4454,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Admin: list submitted season ticket campaigns for current season
   app.get("/api/admin/stadium/season-tickets", ctx.admin, (req: any, res: Response) => {
     try {
       const season = req.query?.season ? String(req.query.season) : undefined;
@@ -4522,7 +4463,6 @@ export function registerStadiumActivitiesRoutes(app: Express, ctx: StadiumActivi
     }
   });
 
-  // Admin: verify & AI-evaluate all pending season ticket campaigns once for the whole season
   app.post("/api/admin/stadium/season-tickets/evaluate", ctx.admin, async (req: any, res: Response) => {
     try {
       const db = ctx.getDb();

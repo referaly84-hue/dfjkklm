@@ -132,11 +132,9 @@ describe("Club Manager Audit & Fixes E2E", () => {
     const freeCoaches = db.staff.filter((s: any) => !s.teamId);
     assert.ok(freeCoaches.some((s: any) => s.role === "head" && typeof s.reputation === "number"));
 
-    // Idempotent second call shouldn't duplicate
     const addedAgain = srv.ensureFreeAgentStaffPool(db);
     assert.equal(addedAgain, 0);
 
-    // Respect noAutoStaff when empty
     const dbDisabled: any = { staff: [], settings: { noAutoStaff: true }, teams: [] };
     assert.equal(srv.ensureFreeAgentStaffPool(dbDisabled), 0);
   });
@@ -177,12 +175,10 @@ describe("Club Manager Audit & Fixes E2E", () => {
       },
     };
 
-    // Direct helper check for transfers
     const trBlocked = checkBankSpendingLimit(db, "t1", "transfers", 750_000);
     assert.equal(trBlocked.ok, false);
     assert.match((trBlocked as any).error, /лимит VLF Банка/);
 
-    // Match bonuses check
     const bonusCtx: MatchBonusContext = {
       getDb: () => db,
       save: () => {},
@@ -209,14 +205,12 @@ describe("Club Manager Audit & Fixes E2E", () => {
     assert.equal(blockedBonus.ok, false);
     assert.match(blockedBonus.error || "", /лимит VLF Банка/);
 
-    // Compliant bonus passes
     const okBonus = saveMatchBonusRecord(bonusCtx, "fx1", "t1", {
       teamBonus: { enabled: true, condition: "win", amount: 80_000 },
       playerBonuses: [],
     });
     assert.equal(okBonus.ok, true);
 
-    // Admin bypass works
     const adminBonus = saveMatchBonusRecord(
       bonusCtx,
       "fx1",
@@ -226,7 +220,6 @@ describe("Club Manager Audit & Fixes E2E", () => {
     );
     assert.equal(adminBonus.ok, true);
 
-    // Away logistics route check
     const app = express();
     app.use(express.json());
     const logCtx: AwayLogisticsServerContext = {
@@ -274,7 +267,6 @@ describe("Club Manager Audit & Fixes E2E", () => {
       const dataBlocked: any = await respBlocked.json();
       assert.match(String(dataBlocked.error || ""), /лимит VLF Банка/);
 
-      // Raising limit allows budget logistics plan
       db.clubBank.t1.spendingLimits.logistics = 500_000;
       const respAllowed = await fetch(`http://127.0.0.1:${port}/api/club/logistics/save`, {
         method: "POST",
@@ -375,7 +367,6 @@ describe("Club Manager Audit & Fixes E2E", () => {
       ],
       staff: [
         { id: "sc1", name: "Прагматик", role: "head", teamId: "t_calm", reputation: 78, temperament: "Спокойный" },
-        // Deliberately legacy-style coach missing temperament/styleTitle/numeric rep
         { id: "sx1", name: "Валерий Карпин", role: "head", teamId: "t_chaos", reputation: "Высокая" },
       ],
       ownerProfiles: {
@@ -410,7 +401,6 @@ describe("Club Manager Audit & Fixes E2E", () => {
     };
 
     const srv = makeMinimalSrvCtx(db);
-    // Override getCoachForTeam for legacy enrichment verification
     srv.getCoachForTeam = (tid: string) => {
       const s = db.staff.find((x: any) => x.teamId === tid && x.role === "head");
       if (tid === "t_chaos") {
@@ -484,7 +474,6 @@ describe("Club Manager Audit & Fixes E2E", () => {
       compName: relCtx.compName,
     };
 
-    // Trigger scandal, active conflict, and key-sale pressure in t_chaos
     db.clubConflicts = [
       {
         id: "cf1",
@@ -520,13 +509,11 @@ describe("Club Manager Audit & Fixes E2E", () => {
         updatedAt: "2026-09-01T10:00:00Z",
       },
     ];
-    // Simulate key player sale pressure + check legacy coach temperament resolved as "proud"
     recordKeyPlayerSaleDramaImpact(dramaCtx, "t_chaos", { id: "sold_star", name: "Звезда", starter: true, ovr: 82 });
     const chaosSnap = getClubDramaSnapshot(dramaCtx, "t_chaos");
     assert.ok(chaosSnap.coachPressure);
     assert.ok(chaosSnap.coachPressure.breakdown.temperamentMult > 1.1, "Legacy head coach should inherit fiery/proud multiplier from enriched profile");
 
-    // Simulate 4-match slump + key-sale pressure so coach enters brink genuinely via recomputeCoachPressure
     db.coachPressures.t_chaos.lossStreak = 4;
     db.coachPressures.t_chaos.winlessStreak = 5;
     db.coachPressures.t_chaos.heavyLossPoints = 10;
@@ -542,7 +529,6 @@ describe("Club Manager Audit & Fixes E2E", () => {
     assert.ok(psyChaos.starterAlertsByPid.px1.length > 0);
     assert.match(psyChaos.promptSummary, /скандал|конфликт|отставк/i);
 
-    // Wire tactics & match engine modules to test end-to-end context + Light profile + referee discipline
     srv.getDramaCtx = () => dramaCtx;
     srv.getMoraleCtx = () => moraleCtx;
     srv.getLogisticsCtx = () => ({
@@ -615,12 +601,10 @@ describe("Club Manager Audit & Fixes E2E", () => {
     assert.ok(ctxBuilt.psychology?.home && ctxBuilt.psychology?.away);
     assert.ok(ctxBuilt.psychology.away.tensionLevel >= 70);
 
-    // Even with a soft referee, active scandals prevent downgrading match to "calm"
     const disc = buildDisciplinaryProfile(ctxBuilt, false, false, false);
     assert.notEqual(disc.tier, "calm", "Active dressing-room scandal must prevent 'calm' disciplinary profile");
     assert.ok(disc.staffBenchCardProb > 0.03);
 
-    // Compute Light match profile with vs without psychology difference
     const profWithPsy = srv.computeLightMatchProfile(ctxBuilt);
     const ctxNeutral = { ...ctxBuilt, psychology: { home: null, away: null } };
     const profWithoutPsy = srv.computeLightMatchProfile(ctxNeutral);

@@ -1,5 +1,3 @@
-// Team stats view & page (renderTeamStatsView, pgTeamStats)
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { setHtml } from "./safe_dom.ts";
 export function registerClientTeamStats(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -57,7 +55,6 @@ async function renderTeamStatsView(container: any, teamId: any, opts: any = {}) 
   const isFallbackMatches = !periodMatches.length && allLatestMatches.length > 0;
   const tLogo = team.logo || __cliCtx.teamLogo(team.id);
 
-  // Filter players
   let filteredPlayers = (players || []).filter((p: any) => {
     if (__cliCtx.TEAM_STATS_STATE.searchQuery) {
       const q = __cliCtx.TEAM_STATS_STATE.searchQuery.toLowerCase();
@@ -73,7 +70,6 @@ async function renderTeamStatsView(container: any, teamId: any, opts: any = {}) 
     return true;
   });
 
-  // Sort players
   if (__cliCtx.TEAM_STATS_STATE.playerSort === 'km' || __cliCtx.TEAM_STATS_STATE.playerSort === 'maxSpeed') __cliCtx.TEAM_STATS_STATE.playerSort = 'g';
   const sKey = __cliCtx.TEAM_STATS_STATE.playerSort || 'g';
   const sDir = __cliCtx.TEAM_STATS_STATE.playerSortDir === 'asc' ? 1 : -1;
@@ -637,7 +633,6 @@ async function renderTeamStatsView(container: any, teamId: any, opts: any = {}) 
     </div>
   `);
 
-  // Attach handlers
   container.querySelectorAll('[data-ts-set-period]').forEach((btn: any) => {
     btn.onclick = () => {
       __cliCtx.TEAM_STATS_STATE.period = btn.dataset.tsSetPeriod;

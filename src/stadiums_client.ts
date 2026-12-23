@@ -1,5 +1,3 @@
-/* База стадионов, паспорта арен, каталог стадионов и администрирование (#/stadiums) */
-
 import { clearEl, replaceSafeHtml, setHtml } from "./safe_dom.ts";
 export {};
 

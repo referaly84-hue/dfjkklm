@@ -1,5 +1,3 @@
-/* Выездные матчи и логистика клуба: билеты, ж/д и авиаперелёты, гостиница, питание, медицина, чек-лист и дорожные накладки */
-
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {
@@ -469,7 +467,6 @@ function buildPresetSelection(catalog: any, preset: "economy" | "standard" | "ca
       customNote: "",
     };
   }
-  // standard
   return {
     transport: pickTr(
       catalog.skyStatus?.level === "high"

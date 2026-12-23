@@ -63,7 +63,6 @@ function normKey(s: string): string {
 }
 
 const ARENAS: Record<string, StadiumCatalogEntry> = {
-  // ─── РПЛ (16) ───
   gazprom_arena: {
     key: "gazprom_arena",
     name: "Газпром Арена",
@@ -365,7 +364,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Новый чисто футбольный стадион в Воронеже с четырьмя близкими к полю трибунами под козырьками и громкой огнеопасной атмосферой.",
   },
 
-  // ─── ФНЛ (18) ───
   arsenal_tula: {
     key: "arsenal_tula",
     name: "Арсенал",
@@ -684,7 +682,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Стадион с вековой историей в центре Ярославля, домашняя арена ярославского «Шинника».",
   },
 
-  // ─── СБОРНЫЕ РОССИИ ───
   arena_khimki: {
     key: "arena_khimki",
     name: "«Арена Химки»",
@@ -705,7 +702,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Современный чисто футбольный стадион в Химках, регулярно принимающий матчи молодёжной сборной России U21 и еврокубковые встречи.",
   },
 
-  // ─── ВТОРАЯ ЛИГА А ───
   vyatsshor_kirov: {
     key: "vyatsshor_kirov",
     name: "ВятСШОР",
@@ -995,7 +991,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Омский спортивный комплекс с крытым футбольным манежем «Красная Звезда», позволяющим «Иртышу» принимать матчи круглый год.",
   },
 
-  // ─── ВТОРАЯ ЛИГА Б ГРУППА 1 ───
   sok_sevastopol: {
     key: "sok_sevastopol",
     name: "СОК Севастополь",
@@ -1267,7 +1262,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Городской стадион в центре Махачкалы, принимающий матчи второй команды «Динамо-2 Мх».",
   },
 
-  // ─── ВТОРАЯ ЛИГА Б ГРУППА 2 ───
   loseva_murom: {
     key: "loseva_murom",
     name: "им. В. Лосева",
@@ -1521,7 +1515,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Крупнейший стадион Прибайкалья в самом центре Иркутска, домашняя арена ФК «Иркутск».",
   },
 
-  // ─── ВТОРАЯ ЛИГА Б ГРУППА 3 ───
   spartak_tambov: {
     key: "spartak_tambov",
     name: "Спартак",
@@ -1794,7 +1787,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Городской стадион первого наукограда России — дом ФК «Квант».",
   },
 
-  // ─── ВТОРАЯ ЛИГА Б ГРУППА 4 ───
   khimik_dzerzhinsk: {
     key: "khimik_dzerzhinsk",
     name: "Химик",
@@ -1958,7 +1950,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
     description: "Степной уральский стадион в Оренбургской области — многолетняя база ФК «Носта».",
   },
 
-  // ─── МЕДИАЛИГА И ДОП. АРЕНЫ МОСКВЫ ───
   moskvich: {
     key: "moskvich",
     name: "Москвич",
@@ -2161,7 +2152,6 @@ const ARENAS: Record<string, StadiumCatalogEntry> = {
 };
 
 export const CLUB_ARENA_KEY: Record<string, string> = {
-  // РПЛ
   "Зенит": "gazprom_arena",
   "Краснодар": "krasnodar_park",
   "Локомотив": "rzd_arena",
@@ -2178,7 +2168,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Динамо Махачкала": "anzhi_arena",
   "Родина": "spartakovec",
   "Факел": "fakel_arena",
-  // ФНЛ
   "Арсенал Тула": "arsenal_tula",
   "Велес": "spartakovec",
   "Волга": "trud_ulyanovsk",
@@ -2200,10 +2189,8 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Уфа": "neftyanik_ufa",
   "Челябинск": "central_chelyabinsk",
   "Шинник": "shinnik_arena",
-  // Сборные
   "Сборная России": "luzhniki_bsa",
   "Сборная России U21": "arena_khimki",
-  // Вторая лига А Золото
   "Динамо Киров": "vyatsshor_kirov",
   "Родина-2": "spartakovec",
   "Динамо-Владивосток": "dynamo_vladivostok",
@@ -2216,7 +2203,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Машук-КМВ": "central_pyatigorsk",
   "Волгарь": "central_astrakhan",
   "Калуга": "sputnik_kaluga",
-  // Вторая лига А Серебро
   "Зенит-2": "smena_zenit2",
   "Амкар": "zvezda_perm",
   "Тюмень": "geolog_tyumen",
@@ -2225,7 +2211,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Динамо-2": "novogorsk_dynamo2",
   "Динамо-2 Москва": "novogorsk_dynamo2",
   "Иртыш": "krasnaya_zvezda_omsk",
-  // Вторая лига Б Группа 1
   "Севастополь": "sok_sevastopol",
   "Ростов-2": "olimp_rostov2",
   "Шахтёр Д": "shakhter_donetsk_st",
@@ -2249,7 +2234,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Чайка-М": "chayka_pesch",
   "Динамо-2 Мх": "trud_makhachkala",
   "Динамо-2 Махачкала": "trud_makhachkala",
-  // Вторая лига Б Группа 2
   "Муром": "loseva_murom",
   "Динамо-СПб": "nova_arena_spb",
   "Динамо СПб": "nova_arena_spb",
@@ -2273,7 +2257,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Искра": "spartak_smolensk",
   "Искра Смоленск": "spartak_smolensk",
   "Иркутск": "trud_irkutsk",
-  // Вторая лига Б Группа 3
   "Спартак Тм": "spartak_tambov",
   "Спартак Тамбов": "spartak_tambov",
   "Волна": "lokomotiv_nn_volna",
@@ -2297,7 +2280,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Арсенал-2": "arsenal2_tula",
   "Квант": "trud_obninsk",
   "Квант Обнинск": "trud_obninsk",
-  // Вторая лига Б Группа 4
   "Химик Дз": "khimik_dzerzhinsk",
   "Химик": "khimik_dzerzhinsk",
   "КДВ": "trud_tomsk",
@@ -2313,7 +2295,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Рубин-2": "rubin_kazan_old",
   "Носта": "metallurg_novotroitsk",
   "Челябинск-2": "central_chelyabinsk",
-  // Медиалига
   "2Drots": "moskvich",
   "Амкал": "luzhniki_gorodok",
   "Броуки (Brokeboys)": "odintsovo_arena",
@@ -2330,7 +2311,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "Банка": "krylya_sovetov_moscow",
   "Чисто Питер": "petrovsky",
   "Эгриси": "sokolniki_arena",
-  // Медиалига Дивизион 2
   "FC ARS": "moskvich",
   "«Ф» Москва": "spartakovec",
   "Альтерон": "krylya_sovetov_moscow",
@@ -2341,7 +2321,6 @@ export const CLUB_ARENA_KEY: Record<string, string> = {
   "ФК ЮНИСОН": "yantar_strogino",
 };
 
-// Зарубежные клубы (опциональные пресеты Европы)
 const FOREIGN_CLUB_ARENAS: Record<string, Partial<StadiumCatalogEntry>> = {
   "реал мадрид": { name: "Сантьяго Бернабеу", city: "Мадрид", country: "Испания", capacity: 83186, opened: 1947, renovated: 2024, pitchType: "Гибридный", roof: "Раздвижная крыша", category: "УЕФА 4* / Категория 1" },
   "барселона": { name: "Камп Ноу", city: "Барселона", country: "Испания", capacity: 99354, opened: 1957, renovated: 2026, pitchType: "Гибридный", roof: "Козырёк над трибунами", category: "УЕФА 4* / Категория 1" },

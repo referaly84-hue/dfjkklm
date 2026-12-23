@@ -1,5 +1,3 @@
-/* Зимние и летние сборы (любая точка Земли, отели, бюджет, выбор игроков) + турниры межсезонья с приглашениями */
-
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 export interface CampsClientHelpers {
   api: (path: string, body?: any, method?: string) => Promise<any>;
@@ -386,7 +384,6 @@ async function renderClubCampsTab(
   const sbActive = !!seasonBreak?.active;
   const sbType = seasonBreak?.type === "summer" ? "summer" : (seasonBreak?.type === "winter" ? "winter" : null);
   const defaultGameDate = String(data.gameDate || "2026-12-15");
-  // Default winter dates (mid-Jan) or summer dates (late Jun)
   const defaultWinterStart = (sbActive && sbType === "winter" && seasonBreak.startDate)
     ? seasonBreak.startDate
     : (defaultGameDate > "2027-01-10" ? defaultGameDate : "2027-01-12");
@@ -977,7 +974,6 @@ async function renderClubCampsTab(
     `);
   };
 
-  // Wire controls
   cb.querySelectorAll<HTMLButtonElement>("[data-camp-season]").forEach((btn) => {
     btn.onclick = () => {
       state.campType = btn.dataset.campSeason === "summer" ? "summer" : "winter";
@@ -1133,7 +1129,6 @@ async function renderClubCampsTab(
     if (r) onRefreshClub();
   };
 
-  // Cancel camp handler
   cb.querySelectorAll<HTMLButtonElement>("[data-camp-cancel]").forEach((btn) => {
     btn.onclick = async () => {
       const cid = btn.dataset.campCancel || "";
@@ -1145,7 +1140,6 @@ async function renderClubCampsTab(
     };
   });
 
-  // Edit camp squad modal
   cb.querySelectorAll<HTMLButtonElement>("[data-camp-edit-squad]").forEach((btn) => {
     btn.onclick = () => {
       const cid = btn.dataset.campEditSquad || "";
@@ -1219,7 +1213,6 @@ async function renderClubCampsTab(
     };
   });
 
-  // Decline tournament invite
   cb.querySelectorAll<HTMLButtonElement>("[data-trn-decline]").forEach((btn) => {
     btn.onclick = () => {
       const trnId = btn.dataset.trnDecline || "";
@@ -1255,7 +1248,6 @@ async function renderClubCampsTab(
     };
   });
 
-  // Accept tournament invite & pay for travel
   cb.querySelectorAll<HTMLButtonElement>("[data-trn-accept]").forEach((btn) => {
     btn.onclick = async () => {
       const trnId = btn.dataset.trnAccept || "";
@@ -2116,7 +2108,6 @@ async function renderAdminTournamentsTab(
     };
   });
 
-  // Sync round date/time inputs when round dropdown changes
   ab.querySelectorAll<HTMLSelectElement>("[data-trn-rs-round]").forEach((sel) => {
     sel.onchange = () => {
       const id = sel.dataset.trnRsRound || "";
@@ -2178,7 +2169,6 @@ async function renderAdminTournamentsTab(
     };
   });
 
-  // MSK auto-close deadline controls
   ab.querySelectorAll<HTMLButtonElement>("[data-trn-dl-save]").forEach((btn) => {
     btn.onclick = async () => {
       const id = btn.dataset.trnDlSave || "";
@@ -2226,7 +2216,6 @@ async function renderAdminTournamentsTab(
     };
   });
 
-  // Admin: member status change & team removal & invite more
   ab.querySelectorAll<HTMLSelectElement>("[data-trn-mstatus]").forEach((sel) => {
     sel.onchange = async () => {
       const id = sel.dataset.trnMstatus || "";

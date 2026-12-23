@@ -1,5 +1,3 @@
-// Lineup, intra-squad lineup, interactive pitch slots, subs & friendly rules editors
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 export function registerClientLineup(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -2874,7 +2872,6 @@ function intraLineupForm(box: any, f: any, c: any, withT: any, app: any) {
     if (trInp) trInp.value = stSide.training;
     syncIntraCounts();
 
-    // Slots editor (visual pitch)
     const slotsWrap = box.querySelector('#intra_slots_editor');
     if (slotsWrap) {
       const fm = isCompleteFormation(stSide.formation) ? stSide.formation : (stSide.lastValidFm || '4-3-3');
@@ -2915,7 +2912,6 @@ function intraLineupForm(box: any, f: any, c: any, withT: any, app: any) {
       });
     }
 
-    // Subs editor
     renderGroupedSubsEditor({
       wrap: box.querySelector('#intra_subs_editor'),
       titlePrefix: `🔄 Плановые замены — ${__cliCtx.e(sideLabel)}`,
@@ -2939,7 +2935,6 @@ function intraLineupForm(box: any, f: any, c: any, withT: any, app: any) {
       }
     });
 
-    // Roles editor
     const rolesWrap = box.querySelector('#intra_roles_editor');
     if (rolesWrap) {
       const sSet = new Set(sPids);

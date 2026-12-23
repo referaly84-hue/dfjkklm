@@ -2,7 +2,6 @@ import { setHtml } from "../safe_dom.ts";
 import { B, fmtCountdown, fmtEuro, fmtShortCooldown } from './styles_and_auth.ts';
 import { runAdsgramBlock, runLinkniFlow, runMgramBlock, startMgramCooldownTick } from './ad_providers_client.ts';
 
-// ─── Club Tab: Sponsors + RFS Bonus ───────────────────────────────────────────
 let sponsorTimerHandle: any = null;
 
 export function renderClubSponsorsTab(cb: HTMLElement, c: any, reloadClub: () => void) {
@@ -362,4 +361,3 @@ export function renderClubSponsorsTab(cb: HTMLElement, c: any, reloadClub: () =>
     };
   }
 }
-

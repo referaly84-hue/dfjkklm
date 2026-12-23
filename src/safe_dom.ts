@@ -1,7 +1,3 @@
-// Safe DOM sanitization, incremental morphing, and delegated interaction helpers.
-// Eliminates live innerHTML/outerHTML/insertAdjacentHTML usage while preserving
-// scroll positions, active focus, and text selection across updates.
-
 const BLOCKED_TAGS = new Set([
   'script',
   'iframe',
@@ -19,7 +15,6 @@ const BLOCKED_TAGS = new Set([
   'form'
 ]);
 
-// Allowlist safe SVG elements used for inline UI icons and pitch diagrams.
 const SAFE_SVG_TAGS = new Set([
   'svg',
   'g',
@@ -95,16 +90,12 @@ export function escHtml(v: unknown): string {
 export function safeUrl(raw: unknown): string {
   const s = String(raw ?? '').trim();
   if (!s) return '';
-  // Allow same-origin relative paths and hash links.
   if (s.startsWith('/') && !s.startsWith('//')) return s;
   if (s.startsWith('./') || s.startsWith('../') || s.startsWith('#') || s.startsWith('?')) return s;
-  // Allow safe raster data URIs only (never data:text/html or data:image/svg+xml).
   if (SAFE_DATA_IMAGE_RE.test(s)) return s;
-  // Strip control characters/whitespace before checking scheme.
   const compact = s.replace(/[\u0000-\u0020]+/g, '');
   const colonIdx = compact.indexOf(':');
   if (colonIdx === -1) {
-    // Bare relative URL like "logos/rpl.png"
     return s;
   }
   const scheme = compact.slice(0, colonIdx).toLowerCase();
@@ -142,9 +133,6 @@ function sanitizeNode(node: Node, outDoc: Document, inSvg: boolean): Node | null
   const el = node as Element;
   const tag = el.tagName.toLowerCase();
 
-  // Keep `<form>` contents if any non-action wrapper occurs? Wait: form elements
-  // exist in UI modals/panels without submitting cross-origin, so sanitize their
-  // action attribute instead of dropping them.
   if (BLOCKED_TAGS.has(tag) && tag !== 'form') {
     return null;
   }
@@ -163,7 +151,6 @@ function sanitizeNode(node: Node, outDoc: Document, inSvg: boolean): Node | null
     const name = attr.name.toLowerCase();
     const val = attr.value;
 
-    // Never permit inline event handlers (onclick, onerror, onload, etc.).
     if (name.startsWith('on')) continue;
 
     if (name === 'style') {
@@ -179,7 +166,6 @@ function sanitizeNode(node: Node, outDoc: Document, inSvg: boolean): Node | null
     }
 
     if (URL_ATTRS.has(name)) {
-      // Allow SVG fragment references like url(#grad) / href="#clip"
       if (isSvgEl && val.trim().startsWith('#')) {
         cleanEl.setAttribute(attr.name, val.trim());
         continue;
@@ -200,13 +186,11 @@ function sanitizeNode(node: Node, outDoc: Document, inSvg: boolean): Node | null
       continue;
     }
 
-    // Drop legacy javascript-capable attributes
     if (name === 'srcdoc') continue;
 
     cleanEl.setAttribute(attr.name, val);
   }
 
-  // Ensure external target=_blank always carries noopener noreferrer
   if (tag === 'a' && cleanEl.getAttribute('target')?.toLowerCase() === '_blank' && !cleanEl.getAttribute('rel')) {
     cleanEl.setAttribute('rel', 'noopener noreferrer');
   }
@@ -223,7 +207,6 @@ export function sanitizeHtmlToFragment(html: string): DocumentFragment {
   const frag = document.createDocumentFragment();
   if (!html) return frag;
 
-  // DOMParser parses into an inert document: no scripts run and no images fetch.
   const parser = new DOMParser();
   const parsed = parser.parseFromString(`<!doctype html><html><body>${html}</body></html>`, 'text/html');
   const body = parsed.body;
@@ -302,7 +285,6 @@ function captureFocus(root: Element): FocusSnapshot | null {
       selectionEnd = active.selectionEnd;
       selectionDirection = active.selectionDirection;
     } catch {
-      // Some input types (number, checkbox, etc.) throw on selectionStart
     }
   }
 
@@ -364,7 +346,6 @@ function restoreFocus(root: Element, snap: FocusSnapshot | null): void {
         snap.selectionDirection ?? undefined
       );
     } catch {
-      // Ignore input types that reject selection ranges
     }
   }
 }
@@ -374,7 +355,6 @@ function captureScroll(root: Element): ScrollSnapshot[] {
   if (root.scrollTop || root.scrollLeft) {
     snaps.push({ target: root, key: '__root__', top: root.scrollTop, left: root.scrollLeft });
   }
-  // Ancestor scroll containers
   let anc = root.parentElement;
   while (anc && anc !== document.body && anc !== document.documentElement) {
     if (anc.scrollTop || anc.scrollLeft) {
@@ -382,7 +362,6 @@ function captureScroll(root: Element): ScrollSnapshot[] {
     }
     anc = anc.parentElement;
   }
-  // Scrolled descendants with id or data-key
   const desc = root.querySelectorAll('*');
   for (let i = 0; i < desc.length; i++) {
     const d = desc[i];
@@ -420,7 +399,6 @@ function syncAttributes(fromEl: Element, toEl: Element): void {
   const fromAttrs = fromEl.attributes;
   const toAttrs = toEl.attributes;
 
-  // Remove obsolete attributes (preserve runtime dataset flags prefixed data-bound)
   for (let i = toAttrs.length - 1; i >= 0; i--) {
     const name = toAttrs[i].name;
     if (name.startsWith('data-bound') || name === 'data-orig-mgram-html') continue;
@@ -438,7 +416,6 @@ function syncAttributes(fromEl: Element, toEl: Element): void {
     }
   }
 
-  // Keep live form state synchronized with new attributes unless user is editing the element.
   const isFocused = document.activeElement === toEl;
   if (toEl instanceof HTMLInputElement && fromEl instanceof HTMLInputElement) {
     if (!isFocused) {
@@ -473,7 +450,6 @@ function canMorph(existing: Node, next: Node): boolean {
 
 function morphElement(target: Element, source: Element): void {
   syncAttributes(source, target);
-  // Don't clobber children of a focused textarea while typing
   if (target instanceof HTMLTextAreaElement && document.activeElement === target) {
     return;
   }
@@ -481,7 +457,6 @@ function morphElement(target: Element, source: Element): void {
 }
 
 function morphChildren(parent: Node, nextParent: Node): void {
-  // Build lookup of keyed existing child nodes for minimal moves.
   const keyedExisting = new Map<string, Node>();
   for (let i = 0; i < parent.childNodes.length; i++) {
     const ch = parent.childNodes[i];
@@ -519,7 +494,6 @@ function morphChildren(parent: Node, nextParent: Node): void {
       } else if (cur.nodeType === Node.ELEMENT_NODE) {
         const curEl = cur as Element;
         const nextEl = nextNode as Element;
-        // Never force-replace an <img> whose src didn't change (prevents flicker).
         if (curEl.tagName === 'IMG' && nextEl.tagName === 'IMG' && curEl.getAttribute('src') === nextEl.getAttribute('src')) {
           syncAttributes(nextEl, curEl);
         } else {
@@ -530,7 +504,6 @@ function morphChildren(parent: Node, nextParent: Node): void {
     } else {
       const curKey = nodeKey(cur);
       if (curKey && keyedExisting.has(curKey)) {
-        // Keep keyed node in case a later sibling matches it
         parent.insertBefore(nextNode, cur);
       } else {
         const nextSib = cur.nextSibling;
@@ -540,7 +513,6 @@ function morphChildren(parent: Node, nextParent: Node): void {
     }
   }
 
-  // Remove leftover nodes after the new child list
   while (cur) {
     const nextSib = cur.nextSibling;
     parent.removeChild(cur);
@@ -553,11 +525,6 @@ export function clearEl(el: Element | null | undefined): void {
   el.replaceChildren();
 }
 
-/**
- * Incrementally morphs `el`'s children to match sanitized `html`,
- * keeping existing nodes, scroll positions, focus, and text selection intact.
- * Use for containers whose handlers are delegated or assigned via `.onclick =`.
- */
 export function setHtml(el: Element | null | undefined, html: unknown): void {
   if (!el) return;
   const s = html == null ? '' : String(html);
@@ -577,12 +544,6 @@ export function setHtml(el: Element | null | undefined, html: unknown): void {
   restoreFocus(el, focusSnap);
 }
 
-/**
- * Replaces `el`'s children with a fresh sanitized fragment while preserving
- * scroll position, active focus, and text selection.
- * Use when callers immediately call `addEventListener(...)` on newly rendered
- * child nodes so re-renders never stack duplicate listeners.
- */
 export function replaceSafeHtml(el: Element | null | undefined, html: unknown): void {
   if (!el) return;
   const s = html == null ? '' : String(html);
@@ -631,10 +592,6 @@ export function replaceOuterSafeHtml(el: Element | null | undefined, html: unkno
   el.replaceWith(frag);
 }
 
-/**
- * Clones current child nodes so callers can temporarily show a loading label
- * and restore the exact previous markup later without reading `.innerHTML`.
- */
 export function snapshotNodes(el: Element | null | undefined): Node[] {
   if (!el) return [];
   return Array.from(el.childNodes, (n) => n.cloneNode(true));
@@ -651,14 +608,10 @@ export function restoreNodes(el: Element | null | undefined, nodes: Node[] | nul
 
 let delegationReady = false;
 
-/**
- * Registers delegated listeners replacing inline HTML `on*` attributes across the app.
- */
 export function initSafeDomDelegation(): void {
   if (delegationReady || typeof document === 'undefined') return;
   delegationReady = true;
 
-  // Capture-phase listener because image `error` events do not bubble.
   document.addEventListener(
     'error',
     (ev) => {

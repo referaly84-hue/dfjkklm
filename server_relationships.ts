@@ -28,7 +28,7 @@ export interface RelationshipsContext {
 }
 
 export const MAX_FAVORITE_PLAYERS = 2;
-export const FAVORITE_PLAYER_COOLDOWN_MONTHS = 18; // 1.5 игрового года
+export const FAVORITE_PLAYER_COOLDOWN_MONTHS = 18;
 
 export interface DirectorIdentity {
   isHuman: boolean;
@@ -424,8 +424,6 @@ export function ensurePlayerFavoriteCoach(
 
   if (!pool.length) return null;
 
-  // Deterministic spread: ~55% of players start with a favorite coach so rosters feel varied,
-  // and preferences are distributed across clubs/styles rather than collapsing onto 1-2 top coaches.
   const h = stableHash(`fav_coach_${p.id}`);
   if (h % 100 >= 55) {
     return null;
@@ -581,14 +579,12 @@ export function getPlayerRelationshipsSummary(
   const curTeamId = p.teamId ? String(p.teamId) : "";
   const curDir = curTeamId ? resolveDirectorIdentity(ctx, curTeamId) : null;
 
-  // Resolve highest-trust human favorite director (>= 60)
   const bonds = rec.directorBonds && typeof rec.directorBonds === "object" ? rec.directorBonds : {};
   let bestDir: FavoriteDirectorInfo | null = null;
   for (const [dKey, b] of Object.entries(bonds) as [string, any][]) {
     if (!b || typeof b !== "object") continue;
     const sc = clamp(Number(b.score || 0), 0, 100);
     if (sc < 60) continue;
-    // Check if this director currently runs a club so name/club are fresh
     let liveName = String(b.name || "Гендиректор");
     let liveTg = String(b.telegramUsername || "");
     let liveTeamId = b.teamId ? String(b.teamId) : null;
@@ -1008,7 +1004,6 @@ export function updateRelationshipsAfterMatch(ctx: RelationshipsContext, f: any,
       const ga = Number(ps?.g || 0) + Number(ps?.a || 0);
       const morFriction = Number(db.playerMorale?.[p.id]?.coachFriction || 0);
 
-      // 1. Coach bond update
       if (coachValid) {
         if (morFriction >= 60) {
           recordCoachBond(ctx, coach, p.id, -5);
@@ -1023,14 +1018,12 @@ export function updateRelationshipsAfterMatch(ctx: RelationshipsContext, f: any,
         }
       }
 
-      // 2. Director bond update
       if (dir.isHuman) {
         if (won && (started || min >= 30)) {
           recordDirectorBond(ctx, tid, p.id, 2, `Победы клуба при ${dir.displayName}`);
         }
       }
 
-      // 3. Favorite player special match effects (up to 2 favorite players per club)
       const favRec = favList.find((x: any) => x.playerId === p.id);
       if (favRec) {
         const isStarPerf = (rat !== undefined && rat >= 7.4) || ga >= 1 || motmPid === p.id;
@@ -1038,7 +1031,6 @@ export function updateRelationshipsAfterMatch(ctx: RelationshipsContext, f: any,
           favRec.benchStreak = 0;
           recordDirectorBond(ctx, tid, p.id, 4, "Яркий матч в статусе любимчика гендиректора");
 
-          // Subtle Peoples Rating boost (capped at 4 triggers per season per favorite slot)
           const fanCount = Number(favRec.fanBonusGivenCount || 0);
           if (fanCount < 4 && db.clubFanRatings?.[tid]) {
             const boost = motmPid === p.id ? 1.4 : 0.9;
@@ -1383,7 +1375,6 @@ export function buildDirectorStats(ctx: RelationshipsContext, keyOrTeam: string,
     .map(finalizeDirectorBucket)
     .sort((a, b) => b.games - a.games || b.points - a.points);
 
-  // Favorite players of this director across managed teams
   const favoritePlayers: any[] = [];
   const seenFavPid = new Set<string>();
   for (const tid of entry.managedTeamIds) {
@@ -1409,7 +1400,6 @@ export function buildDirectorStats(ctx: RelationshipsContext, keyOrTeam: string,
     }
   }
 
-  // Players across the league whose favorite director is this GM (score >= 60)
   const admirers: any[] = [];
   let talksAndBondsCount = 0;
   for (const p of Array.isArray(db.players) ? db.players : []) {
@@ -1435,7 +1425,6 @@ export function buildDirectorStats(ctx: RelationshipsContext, keyOrTeam: string,
   }
   admirers.sort((a, b) => Number(b.isCurrentClub) - Number(a.isCurrentClub) || b.score - a.score);
 
-  // Approved transfers count involving managed clubs
   let transfersIn = 0;
   let transfersOut = 0;
   for (const tr of Array.isArray(db.transfers) ? db.transfers : []) {
@@ -1628,7 +1617,6 @@ export function registerRelationshipsRoutes(app: Express, ctx: RelationshipsCont
     }
     prof.updatedAt = new Date().toISOString();
 
-    // Refresh existing director bonds name so UI stays consistent
     const dir = resolveDirectorIdentity(ctx, req.tid);
     for (const rel of Object.values(db.playerRelationships || {}) as any[]) {
       if (rel?.directorBonds?.[dir.directorKey]) {

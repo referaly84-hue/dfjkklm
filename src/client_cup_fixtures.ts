@@ -1,5 +1,3 @@
-// Cup bracket, cup view, league table & fixtures pages
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { setHtml } from "./safe_dom.ts";
 export function registerClientCupFixtures(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -8,7 +6,7 @@ export function registerClientCupFixtures(__cliCtx: any) {
   });
 
 let CUP_LAST_LIST_TAB = 'groups';
-let CUP_BRACKET_SCOPE = 'all'; 
+let CUP_BRACKET_SCOPE = 'all';
 function renderCupBracketHtml(cupData: any) {
   const st = cupData.state || {};
   const fx = Array.isArray(cupData.fixtures) ? cupData.fixtures : [];
@@ -269,7 +267,6 @@ function renderCupBracketHtml(cupData: any) {
     </div>`;
   };
 
-  // --- Standings projection & RPL Path fixtures ---
   const rplGroupFx = fx.filter((f: any) => f.cupPath === 'rpl_group');
   const rplGroupsDone = rplGroupFx.length >= 48 && rplGroupFx.every((f: any) => f.status === 'done');
 
@@ -317,7 +314,6 @@ function renderCupBracketHtml(cupData: any) {
     'Финал Пути РПЛ'
   );
 
-  // --- Regions Path Qualifying & Playoff ---
   const qualFx = fx.filter((f: any) => f.cupPath === 'regions_qual');
   const r6DoneWinners = qualFx
     .filter((f: any) => Number(f.qualRound) === 6 && f.status === 'done')
@@ -413,7 +409,6 @@ function renderCupBracketHtml(cupData: any) {
     'Финал Пути регионов'
   );
 
-  // --- Superfinal ---
   const superFx = fx.find((f: any) => f.cupStage === 'superfinal' || f.cupPath === 'superfinal' || (f.label || '').includes('Суперфинал')) || null;
   const superFinalNode = resolveSingleMatch(
     superFx,
@@ -505,7 +500,6 @@ function renderCupBracketHtml(cupData: any) {
       </div>
     </div>`;
 
-  // --- Qualifying rounds 1..6 ---
   let qualHtml = '';
   if (showReg && qualFx.length) {
     const qualRoundsMap = new Map();
@@ -932,9 +926,9 @@ async function pgTable(app: any, comp: any = 'rpl') {
   app.querySelectorAll('[data-nav]').forEach((b: any) => b.onclick = () => location.hash = '#/table/' + b.dataset.nav);
 }
 let CUP_FX_FILTER = 'all';
-let FX_VIEW = 'rounds'; 
+let FX_VIEW = 'rounds';
 let CAL_YEAR = 2026;
-let CAL_MONTH = 6; 
+let CAL_MONTH = 6;
 let CAL_SELECTED_DAY: any = null;
 let CAL_COMP_FILTER = 'all';
 const MONTH_NAMES = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'];
@@ -1043,13 +1037,11 @@ async function pgFixtures(app: any, comp: any = 'rpl', round?: any) {
     const activeFilter = CAL_COMP_FILTER;
     const breaks = ntData.breaks || [];
 
-    // Определяем сетку выбранного месяца
     const firstDayDate = new Date(Date.UTC(CAL_YEAR, CAL_MONTH, 1));
-    const startDow = (firstDayDate.getUTCDay() + 6) % 7; // 0 for Mon, 6 for Sun
+    const startDow = (firstDayDate.getUTCDay() + 6) % 7;
     const daysInMonth = new Date(Date.UTC(CAL_YEAR, CAL_MONTH + 1, 0)).getUTCDate();
     const daysInPrevMonth = new Date(Date.UTC(CAL_YEAR, CAL_MONTH, 0)).getUTCDate();
 
-    // Группируем матчи по датам
     const matchesByDate: any = {};
     const existingIds = new Set();
     (allRaw || []).forEach((f: any) => {
@@ -1060,7 +1052,6 @@ async function pgFixtures(app: any, comp: any = 'rpl', round?: any) {
       matchesByDate[f.date].push(f);
     });
 
-    // Добавляем товарищеские матчи сборной, если ещё не пришли из /fixtures
     if (activeFilter === 'all' || activeFilter === 'national') {
       (ntData?.current?.matches || []).forEach((m: any) => {
         if (!m.date && !m.gameDate) return;
@@ -1082,16 +1073,13 @@ async function pgFixtures(app: any, comp: any = 'rpl', round?: any) {
       });
     }
 
-    // Рендерим ячейки календаря
     const cells: any = [];
-    // Дни предыдущего месяца
     for (let p = startDow - 1; p >= 0; p--) {
       const dNum = daysInPrevMonth - p;
       cells.push(`<div class="cal-cell other-month"><div class="cal-day-num">${dNum}</div></div>`);
     }
 
     const activeSb = __cliCtx.S.st?.seasonBreak?.active ? __cliCtx.S.st.seasonBreak : null;
-    // Дни текущего месяца
     for (let d = 1; d <= daysInMonth; d++) {
       const dateStr = `${CAL_YEAR}-${String(CAL_MONTH + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
       const isSel = CAL_SELECTED_DAY === dateStr;
@@ -1154,7 +1142,6 @@ async function pgFixtures(app: any, comp: any = 'rpl', round?: any) {
       `);
     }
 
-    // Если день выбран, рендерим панель событий дня
     let selectedDayHtml = '';
     if (CAL_SELECTED_DAY) {
       const curBreak = breaks.find((b: any) => String(b.id).indexOf('ib_') === 0 && CAL_SELECTED_DAY >= b.start && CAL_SELECTED_DAY <= b.end);
@@ -1311,7 +1298,6 @@ async function pgFixtures(app: any, comp: any = 'rpl', round?: any) {
     return;
   }
 
-  // Режим отображения по турам (Round view)
   const isNationalComp = comp === 'national' || comp === 'national_u21';
   let rawAll: any = [];
   if (isNationalComp) {

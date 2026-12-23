@@ -126,7 +126,7 @@ export interface MatchTvProgramConfig {
   enabled: boolean;
   title: string;
   triggerMode: "daily_time" | "auto_on_round_or_time" | "fixed_time" | "disabled";
-  scheduleTime: string; // HH:MM MSK
+  scheduleTime: string;
   posterLeadMinutes: number;
   publishTelegram: boolean;
   aiNote: string;
@@ -134,7 +134,7 @@ export interface MatchTvProgramConfig {
 
 export interface MatchTvScheduleConfig {
   secondSlotMode: "auto_on_round_or_time" | "fixed_time" | "disabled";
-  secondSlotTime: string; // HH:MM MSK
+  secondSlotTime: string;
   posterLeadMinutes: number;
 }
 
@@ -495,7 +495,6 @@ function clampText(raw: string, maxLen: number): string {
   return `${s.slice(0, Math.max(1, maxLen - 1)).trimEnd()}…`;
 }
 
-/** Гарантирует отсутствие спойлерных счётов (вроде 6:2, 2:1, 0:0) на афише программы */
 function stripPosterSpoilers(raw: string): string {
   return String(raw || "")
     .replace(/\(\s*\d+\s*:\s*\d+(?:\s*,?\s*пен\.?\s*\d+\s*:\s*\d+)?\s*\)/gi, "")
@@ -656,7 +655,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
           }
         }
       } catch {
-        /* try next path */
       }
     }
     return undefined;
@@ -742,7 +740,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       daytime: sanitizeProgramConfig("daytime", daytimeSeed),
       night_forecast: sanitizeProgramConfig("night_forecast", rawPrograms.night_forecast),
     };
-    // Keep scheduleConfig synchronized with daytime program
     const dCfg = db.matchTvShows.programs.daytime;
     db.matchTvShows.scheduleConfig = {
       secondSlotMode: dCfg.enabled ? (dCfg.triggerMode === "fixed_time" ? "fixed_time" : "auto_on_round_or_time") : "disabled",
@@ -1694,8 +1691,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       if (exact) return exact;
     }
 
-    // Якорная дата — самый свежий реально сыгранный тур сезона.
-    // Запрещаем откатываться на старые туры месячной/годовой давности или на другой турнир с давней датой!
     const anchorDate = rounds[0]?.latestDate || "";
     const freshRounds = anchorDate
       ? rounds.filter((r) => isRoundWithinDays(r.latestDate, anchorDate, 3))
@@ -1706,8 +1701,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       ? activePool.filter((r) => !excludeRoundKeys.has(r.roundKey))
       : activePool;
 
-    // Если среди свежих туров (0–3 дня от последнего сыгранного) есть неразобранный — берём его.
-    // Если нет — остаёмся строго на самом свежем туре (activePool[0]), НИКОГДА не прыгаем в прошлое!
     const pool = unreviewedFresh.length ? unreviewedFresh : activePool;
     const completeOrMulti = pool.find((r) => r.isComplete || r.playedCount >= 2);
     return completeOrMulti || pool[0];
@@ -1717,7 +1710,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     const openFx = allFx.filter((f) => f && f.status !== "done" && f.status !== "cancelled");
     const cupState = db?.cupState2026 || null;
 
-    // 1. Расклады в Кубке России (групповой этап Пути РПЛ 3/2/1/0 очк. + плей-офф)
     const cupGroups: any[] = [];
     if (cupState?.rplGroups && typeof cupState.rplGroups === "object") {
       for (const gid of ["A", "B", "C", "D"]) {
@@ -1830,7 +1822,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
         date: f.realDate || f.date || "",
       }));
 
-    // 2. Расклады РПЛ (30 туров: чемпионство, топ-3, стыки 13-14, прямой вылет 15-16)
     const RPL_TOTAL = 30;
     const rplMaxP = Math.max(...rplTable.map((r: any) => Number(r.p || 0)), 0);
     const rplRoundsLeft = Math.max(0, RPL_TOTAL - rplMaxP);
@@ -2353,7 +2344,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       .filter(Boolean);
     const lovchev = getExpertProfile("lovchev")!;
     const bubnov = getExpertProfile("bubnov")!;
-    // Случайный выбор ветерана без принудительного чередования (возможны серии подряд)
     const veteran = Math.random() < 0.5 ? lovchev : bubnov;
     const refereeExpert = getExpertProfile("lapochkin")!;
     const experts = [...core, veteran];
@@ -2473,7 +2463,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       pointsEarned: 0,
     };
   }
-
 
   function buildBlueprintContextAndInstructions(
     episodeNumber: number,
@@ -2633,7 +2622,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       throw new Error("ИИ не сформировал прогнозы экспертов для программы.");
     }
 
-
     const fxOrder = new Map(poolFx.map((f, idx) => [f.id, idx]));
     const exOrder = new Map(mainExperts.map((e, idx) => [e.id, idx]));
     predictions.sort(
@@ -2647,24 +2635,22 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
 
   function computeActTargetQuotas(doneMatchesCount: number, isForecastOnly = false): number[] {
     if (isForecastOnly) {
-      return [48, 124, 42, 10, 52, 62]; // = 338
+      return [48, 124, 42, 10, 52, 62];
     }
-    // 6 разделов: actIndex 3 («Разбор интервью») — полноценный аналитический разбор слов против игры (14–18 реплик), суммарный ориентир ~338
     if (doneMatchesCount <= 0) {
-      return [52, 68, 56, 14, 74, 74]; // = 338
+      return [52, 68, 56, 14, 74, 74];
     }
     if (doneMatchesCount === 1) {
-      return [46, 100, 50, 16, 63, 63]; // = 338
+      return [46, 100, 50, 16, 63, 63];
     }
     if (doneMatchesCount === 2) {
-      return [38, 126, 46, 18, 55, 55]; // = 338
+      return [38, 126, 46, 18, 55, 55];
     }
     if (doneMatchesCount <= 4) {
-      return [34, 150, 42, 18, 47, 47]; // = 338
+      return [34, 150, 42, 18, 47, 47];
     }
-    return [30, 166, 40, 18, 42, 42]; // = 338
+    return [30, 166, 40, 18, 42, 42];
   }
-
 
   function calibrateAndAssembleShow(
     rawActsLines: any[][],
@@ -2692,7 +2678,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       ? (snap.upcomingRoundTitle || "Ближайший тур")
       : (snap.focusedRound?.displayTitle || "сыгранного тура");
 
-    // Жёсткая межактовая очистка от дублей и повторяющихся фраз перед сборкой выпуска
     const seenAcrossEpisode: any[] = [];
     for (let a = 0; a < actsCopy.length; a++) {
       actsCopy[a] = dedupeDialogueLines(actsCopy[a], seenAcrossEpisode);
@@ -2702,12 +2687,9 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     const totalCount = () => actsCopy.reduce((sum, arr) => sum + arr.length, 0);
     const quotas = computeActTargetQuotas(snap.doneMatches.length, slotMeta.isForecastOnly);
 
-    // 2. Если реплик больше лимита — сначала аккуратно объединяем соседние короткие реплики ОДНОГО спикера (сохраняя смысл!),
-    //    а при необходимости мягко ужимаем самый перегруженный раздел.
     const effectiveMax = Math.max(TARGET_REPLICAS_MAX, 315 + predictions.length);
     let trimGuard = 0;
     while (totalCount() > effectiveMax && trimGuard < 400) {
-      // Находим раздел с наибольшим перебором относительно квоты (акт 3 интервью на 50–70 слов не трогаем)
       let overAct = 1;
       let maxOver = -999;
       for (let a = 0; a < actDefs.length; a++) {
@@ -2736,7 +2718,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
         }
       }
       if (!merged) {
-        // Объединяем несмежные некритичные короткие вставки или удаляем самую короткую без привязки к прогнозу
         let dropIdx = -1;
         let shortestLen = Infinity;
         for (let i = 1; i < arr.length - 1; i++) {
@@ -2755,7 +2736,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
       trimGuard++;
     }
 
-    // Финальная сквозная очистка от любых дублей после сжатия/слияний
     const finalSeen: any[] = [];
     for (let a = 0; a < actDefs.length; a++) {
       actsCopy[a] = dedupeDialogueLines(actsCopy[a] || [], finalSeen);
@@ -2812,7 +2792,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
     }
 
     const predMatchesCount = new Set(predictions.map((p) => p.fixtureId)).size;
-    // Хайлайты для афиши — строго БЕЗ спойлеров счёта!
     const highlights: string[] = slotMeta.isForecastOnly
       ? [
           `Ближайший тур: ${snap.upcomingRoundTitle}`,
@@ -2836,7 +2815,6 @@ export function createMatchTvController(ctx: MatchTvShowContext) {
         round: m.round,
       }));
 
-    // В разборе тура сохраняем ВСЕ матчи конкретного выбранного тура
     const playedMomentsPreview = snap.doneMatches.map((m) => ({
       fixtureId: m.id,
       compLabel: m.compLabel,
@@ -3617,12 +3595,6 @@ ${act4TournamentInstruction}
     return [];
   }
 
-  /**
-   * ЗАХОД 1 (3 блока):
-   * Блок 1 — Афиша без спойлеров + полная матрица прогнозов экспертов (blueprint)
-   * Блок 2 — Раздел 1/6: Приветствие, представление участников, обзор тура, таблицы и итоги прошлых прогнозов (act0)
-   * Блок 3 — Раздел 2/6: Последовательный подробный разбор всех матчей тура (act1)
-   */
   async function generateBatch1BlueprintAct0AndAct1WithAi(
     episodeId: string,
     episodeNumber: number,
@@ -3775,13 +3747,6 @@ ${JSON.stringify(spec1.contextObj)}
     return { themeSpec, predictions, act0Lines, act1Lines };
   }
 
-  /**
-   * ЗАХОД 2 (4 блока):
-   * Блок 4 — Раздел 3/6: Судейство и спорные эпизоды с Сергеем Лапочкиным (act2)
-   * Блок 5 — Раздел 4/6: Глубокий разбор интервью (act3)
-   * Блок 6 — Раздел 5/6: Таблицы, расклады команд, бомбардиры, трансферы и сборная (act4)
-   * Блок 7 — Раздел 6/6: Превью следующего тура и прогнозы экспертов (act5)
-   */
   async function generateBatch2Acts2345WithAi(
     experts: MatchTvExpertProfile[],
     refereeExpert: MatchTvExpertProfile,
@@ -3899,10 +3864,6 @@ ${JSON.stringify(spec5.contextObj)}
     return { act2Lines, act3Lines, act4Lines, act5Lines };
   }
 
-  /**
-   * Рисует живописную и красочную АФИШУ ПРОГРАММЫ «ТВ» (строго БЕЗ спойлеров!):
-   * с атмосферным артом стадиона/студии, реальными эмблемами клубов, цветами команд и световыми лучами.
-   */
   async function renderShowPosterPng(episode: MatchTvEpisode): Promise<Buffer | undefined> {
     if (!ctx.renderSvgToPngBuffer) return undefined;
     const th = episode.theme;
@@ -3970,7 +3931,6 @@ ${JSON.stringify(spec5.contextObj)}
       `;
     }).join("");
 
-    // Левая колонка афиши: КРАСОЧНЫЕ КАРТОЧКИ МАТЧЕЙ ТУРА С ЭМБЛЕМАМИ (БЕЗ СЧЁТА И СПОЙЛЕРОВ!)
     const matchAnnouncementCards = matchPairs.map((m, i) => {
       const y = 368 + i * 48;
       const vis = pairVisuals[i];
@@ -4002,7 +3962,6 @@ ${JSON.stringify(spec5.contextObj)}
       ? `<text x="60" y="572" fill="#e2e8f0" font-size="12.5" font-weight="700" font-family="Liberation Sans">+ ещё ${extraPairsCount} матч(а) этого тура прозвучат в полном эфире студии</text>`
       : "";
 
-    // Правая колонка афиши: ПРОГРАММА ВЫПУСКА (с нумерацией и цветовой полосой)
     const agendaRows = agenda.map((item, i) => {
       const y = 374 + i * 38;
       const cleanItem = clampText(stripPosterSpoilers(item).replace(/^0?\d+\.\s*/, ""), 46);
@@ -4335,7 +4294,6 @@ ${JSON.stringify(spec5.contextObj)}
                 text: ln.text,
               }));
 
-            // ЗАХОД 1 (3 блока): Афиша + прогнозы (Blueprint), Раздел 1 (act0) и Раздел 2 (act1)
             const batch1 = await generateBatch1BlueprintAct0AndAct1WithAi(
               episodeId,
               episodeNumber,
@@ -4363,7 +4321,6 @@ ${JSON.stringify(spec5.contextObj)}
               }
             }
 
-            // ЗАХОД 2 (4 блока): Раздел 3 (act2), Раздел 4 (act3), Раздел 5 (act4) и Раздел 6 (act5)
             try {
               const priorForB2 = [0, 1].flatMap((idx) => actsRawLines[idx] || []);
               const lastTailSource = actsRawLines[1]?.length ? actsRawLines[1] : (actsRawLines[0] || []);
@@ -4468,12 +4425,6 @@ ${JSON.stringify(spec5.contextObj)}
     }
   }
 
-  /**
-   * Плановый запуск отложенных афиш (plannedAirAt) + настраиваемое расписание всех программ «ТВ»:
-   * - «Ночной разбор» (midnight)
-   * - «Дневной разбор» (daytime)
-   * - «Ночной прогноз» (night_forecast)
-   */
   async function runDailyMidnightSequence(
     dateStr?: string,
     force = false
@@ -4488,7 +4439,6 @@ ${JSON.stringify(spec5.contextObj)}
     const nowMs = Date.now();
     const nowHHMM = `${String(msk.hour).padStart(2, "0")}:${String(msk.minute).padStart(2, "0")}`;
 
-    // 1. Автозапуск любой ожидающей афиши, чьё время эфира (plannedAirAt) уже наступило
     for (const ep of store.episodes) {
       if (Number(ep.airStartedAt || 0) === 0 && Number(ep.plannedAirAt || 0) > 0 && nowMs >= Number(ep.plannedAirAt)) {
         const epSlot = (ep.slotType || "midnight") as MatchTvProgramId;
@@ -4508,7 +4458,6 @@ ${JSON.stringify(spec5.contextObj)}
       }
     }
 
-    // 2. Дневной/вечерний разбор (fixed_time или при 2 турах в день)
     const dayCfg = getProgramConfig("daytime");
     const doubleInfo = detectDoubleRoundDay(targetDate);
     const dayDue =
@@ -4556,7 +4505,6 @@ ${JSON.stringify(spec5.contextObj)}
       }
     }
 
-    // 3. Предматчевая программа «Ночной прогноз»
     const nfCfg = getProgramConfig("night_forecast");
     if (!force && nfCfg.enabled && nfCfg.triggerMode !== "disabled" && nowHHMM >= nfCfg.scheduleTime) {
       const existingNfEp = store.episodes.find((e) => e.dateStr === targetDate && e.slotType === "night_forecast");
@@ -4589,7 +4537,6 @@ ${JSON.stringify(spec5.contextObj)}
       }
     }
 
-    // 4. Основной выпуск «Ночной разбор» (по настраиваемому времени, по умолчанию 00:01 -> 00:05 МСК)
     const midCfg = getProgramConfig("midnight");
     if (!force && (!midCfg.enabled || midCfg.triggerMode === "disabled")) {
       return { ok: true, stage: "idle" };
@@ -4636,12 +4583,6 @@ ${JSON.stringify(spec5.contextObj)}
     return { ok: true, stage: "idle", episode: ep };
   }
 
-  /**
-   * Вызывается сразу после завершения очередного тура:
-   * если в этот игровой день 2 тура и включён авто-режим «Дневного разбора»,
-   * 1-й завершившийся тур сразу получает дневной/вечерний выпуск,
-   * а 2-й тур остаётся на плановый «Ночной разбор».
-   */
   async function onRoundCompleted(finishedFixture: any): Promise<MatchTvEpisode | null> {
     if (process.env.NODE_ENV === "test" || !finishedFixture) return null;
     if (!isAllowedTvShowFixture(finishedFixture)) return null;

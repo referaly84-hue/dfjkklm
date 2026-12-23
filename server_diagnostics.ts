@@ -1,4 +1,3 @@
-// Встроенные автотесты и дымовые проверки API для вкладки «Автотесты» в админке.
 import assert from "node:assert/strict";
 import type { Express, Request, Response } from "express";
 import {
@@ -547,7 +546,6 @@ export function registerDiagnosticsRoutes(app: Express, ctx: any) {
     const port = req.socket?.localPort || Number(process.env.PORT || 3000);
     const baseUrl = `http://127.0.0.1:${port}`;
 
-    // Сериализуем параллельные запуски, чтобы заглушки globalThis.fetch не пересекались.
     let releaseLock!: () => void;
     const prevLock = activeRunQueue;
     activeRunQueue = new Promise<void>((resolve) => {

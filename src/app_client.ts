@@ -1,6 +1,3 @@
-// Core client runtime, router, shared helpers & module wiring.
-// Migrated from src/app_client.js to TypeScript with page/UI modules split out.
-
 import { clearEl, setHtml } from "./safe_dom.ts";
 import {
   OFFICIAL_LOGOS,
@@ -100,7 +97,6 @@ const __cliCtx: any = {};
     toast: { enumerable: true, configurable: true, get: () => toast }
   });
 
-
 const S: any = { tok: localStorage.getItem('tok') || '', code: localStorage.getItem('rpl_auth_code') || '', me: null, st: null, es: null, matchCleanup: null, matchToken: 0 };
 const $: any = (s: any, r: any = document) => r.querySelector(s);
 window.S = S;
@@ -132,8 +128,8 @@ function resolveLegionBadge(p: any) {
     details: 'Не считается легионером'
   };
 }
-let TIME_MODE = localStorage.getItem('rpl_time_mode') || 'game'; 
-let TIME_ZONE_MODE = localStorage.getItem('rpl_tz_mode') || 'local'; 
+let TIME_MODE = localStorage.getItem('rpl_time_mode') || 'game';
+let TIME_ZONE_MODE = localStorage.getItem('rpl_tz_mode') || 'local';
 function getUserTzAbbr() {
   try {
     const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/Moscow';
@@ -158,7 +154,6 @@ function formatMatchTime(f: any) {
     };
   }
 
-  // Real time mode (generated in MSK, UTC+3)
   const rd = f.realDate || f.date || '';
   const rt = f.realTime || f.time || '12:00';
 
@@ -171,7 +166,6 @@ function formatMatchTime(f: any) {
     };
   }
 
-  // Local device timezone conversion:
   try {
     const mskIso = `${rd}T${rt}:00+03:00`;
     const dt = new Date(mskIso);
@@ -183,7 +177,6 @@ function formatMatchTime(f: any) {
     const userOffset = -dt.getTimezoneOffset();
 
     if (userOffset === 180) {
-      // User device is already in MSK (UTC+3)
       return {
         dateStr: __cliCtx.fmtD(rd),
         timeStr: `${rt} МСК`,
@@ -1237,7 +1230,6 @@ async function boot() {
   }
   S.me = S.st.me;
 
-  // Если сессия не восстановилась по токену, но есть сохранённый код клуба/админа в кэше
   if (!S.me && S.code) {
     try {
       const r = await api('/login', { code: S.code });
@@ -1268,14 +1260,12 @@ async function boot() {
     }
   }
 
-  // Восстанавливаем активную команду клуба (основная или дубль), по умолчанию — свой клуб
   if (S.me?.role === 'club' && S.me.teamId) {
     let savedTid = safeLsGet('rpl_club_tid');
     if (!__cliCtx.CLUB_TID) __cliCtx.CLUB_TID = savedTid || S.me.teamId;
     try { localStorage.setItem('rpl_club_tid', __cliCtx.CLUB_TID); } catch (e: any) {}
   }
 
-  // Коротко ждём telegram-web-app.js только если страница реально открыта внутри Telegram
   try {
     const looksLikeTg = /tgWebAppData|tgWebAppPlatform/i.test(location.hash + location.search) || /Telegram/i.test(navigator.userAgent || '');
     if (looksLikeTg && !window.Telegram?.WebApp) {
@@ -1293,7 +1283,6 @@ async function boot() {
     if (typeof window.__initTelegramWebApp__ === 'function') window.__initTelegramWebApp__();
   } catch {}
 
-  // Автоматическая авторизация через Telegram WebApp (профиль зрителя или привязка к владельцу клуба)
   try {
     const wa = window.Telegram?.WebApp;
     const tgUser = wa?.initDataUnsafe?.user;
@@ -1344,7 +1333,6 @@ async function boot() {
   markBooted();
   __cliCtx.maybeShowSeasonBreakModal();
 
-  // Загружаем мониторинг ошибок и проверку Flyero не блокируя первый экран
   setTimeout(() => {
     ensureStability().catch(() => {});
     ensureExt()
@@ -1358,7 +1346,6 @@ async function boot() {
       });
   }, 50);
 
-  // Адаптивный фоновый опрос: 4с во время лайв-матчей/жеребьёвки/эфира, 12с в покое, пауза в скрытой вкладке и backoff при ошибках
   let statePollInflight = false;
   let statePollTimer: any = null;
   let statePollErrors = 0;
@@ -1483,7 +1470,6 @@ function drawChrome() {
     ['#/table/' + navComp, 'Таблицы', '🏆', 'main', true],
     ['#/fixtures/' + navComp, 'Расписание', '📅', 'main', true],
   ];
-  // Вкладка жеребьевки появляется у пользователей только когда админ запускает трансляцию
   if (isAdmin || isDrawLive) {
     links.push(['#/draw', isDrawLive ? '🔴 Жеребьёвка LIVE' : '🎲 Жеребьёвка', '🎲', 'main', isDrawLive]);
   }
@@ -1994,7 +1980,6 @@ async function pgLogin(app?: any) {
     btn.disabled = true;
     btn.textContent = 'Проверка кода…';
 
-    // Очищаем старые данные сессии перед авторизацией
     const prevToken = S.tok;
     S.tok = '';
     S.code = '';
@@ -2026,7 +2011,6 @@ async function pgLogin(app?: any) {
       return toast('Не удалось войти по коду', true);
     }
 
-    // Сохраняем новые реквизиты авторизованного клуба
     S.tok = r.token;
     S.code = r.code || enteredCode;
     const finalTeamName = r.teamName || (r.team?.name) || (r.teamId ? __cliCtx.teamName(r.teamId) : null);
@@ -2049,15 +2033,12 @@ async function pgLogin(app?: any) {
       S.st.me = { ...S.me };
     }
 
-    // Моментально обновляем шапку, чтобы отобразился верный клуб
     drawChrome();
 
-    // Запрашиваем актуальный state с новым токеном
     try {
       const freshState = await api(getStateApiUrl());
       if (freshState) {
         S.st = freshState;
-        // Личность берём из ответа /login, а не из state: state нужен только для данных
         S.st.me = { ...S.me };
       }
     } catch (x: any) {
@@ -2068,7 +2049,6 @@ async function pgLogin(app?: any) {
     announceNewClubNotifications(S.st?.clubNotifications);
     renderCornerEditTimer();
 
-    // Обновляем связь Telegram с клубом после входа
     try {
       const wa = window.Telegram?.WebApp;
       if (wa?.initDataUnsafe?.user?.id || (wa?.initData && wa.initData.includes('user='))) {
@@ -2080,7 +2060,6 @@ async function pgLogin(app?: any) {
       }
     } catch {}
 
-    // Проверяем задания Flyer для вошедшего пользователя/клуба (с учётом 4-часового перерыва)
     try {
       const ext = await ensureExt();
       if (ext && typeof ext.ensureFlyeroStartupGate === 'function') {
@@ -2306,7 +2285,7 @@ function renderCompTabs(curComp: any, prefix: any = 'table') {
 
   return html;
 }
-let CUP_TAB = 'groups'; 
+let CUP_TAB = 'groups';
 const EVI = { goal: '⚽', own_goal: '⚽', yellow: '🟨', red: '🟥', injury: '🚑', penalty: '🎯', pen_shootout_start: '🥅', pen_shootout_goal: '✅', pen_shootout_save: '🧤', pen_shootout_miss: '❌', var: '📺', ref_error: '🧑‍⚖️', halftime: '⏸', fulltime: '🏁', highlight: '🔥', incident: '❗', save: '🧤', post: '🥅', sub: '🔁', corner: '🚩', foul: '✋', shot: '💥', miss: '↗', tackle: '🛡', kickoff: '▶', offside: '🚫', freekick: '🎯', possession: '·', pass: '·', dribble: '·', duel: '·', commentator_intro: '🎙', tactical_note: '📋', stat_display: '📊', fact: '📖', crowd: '📣', lineup: '📃', walkout: '🚶', anthem: '🎶', coin_toss: '🪙', photo: '📸', warmup: '🏃', kickoff_buildup: '⏳', kit_issue: '👕', verbal_warning: '☝️', cooling_break: '💧' };
 let REG_TAB: any = 'all';
 async function pgRegulations(app?: any, reqTab?: any) {
@@ -3109,7 +3088,7 @@ function setupEuropeanTransferHandlers(app: any, refreshFn: any) {
   window.__RPL_EXT__?.startMgramCooldownTick?.();
 }
 let TEAM_STATS_STATE = {
-  period: 'season', // 'month' | 'season' | 'all'
+  period: 'season',
   month: '',
   season: '',
   comp: 'all',
@@ -3634,7 +3613,6 @@ document.body.addEventListener('click', (ev: any) => {
   }
 });
 
-// Register core page & UI block modules before boot(); heavy sections load lazily on demand
 registerClientModals(__cliCtx);
 registerClientCupFixtures(__cliCtx);
 registerClientTeamStats(__cliCtx);
@@ -3727,7 +3705,6 @@ boot();
         }
       }
     } catch (e: any) {
-      // Игнорируем фоновые задержки пинга
     }
   }
 

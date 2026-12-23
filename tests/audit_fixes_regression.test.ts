@@ -215,7 +215,6 @@ function buildFullTestSrv(db: any, app?: express.Express) {
 
 describe("Regression fixes for audit exploits & coaching impact", () => {
   it("1. Prevents naturalization & position editing cheat by clubs, enforcing admin moderation + RPL legion limit", async () => {
-    // 2026/27 RPL squad limit is 12 legionnaires; create 12 foreign + 1 Russian + 1 foreign target
     const players: any[] = [];
     for (let i = 1; i <= 12; i++) {
       players.push({
@@ -265,7 +264,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     const port = (server.address() as any).port;
     const base = `http://127.0.0.1:${port}`;
     try {
-      // 1a. Club tries to naturalize Brazilian player to Russia -> MUST go to pending approval, nation unchanged
       const natRes = await fetch(`${base}/api/club/squad/nation`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club", "x-test-tid": "t1" },
@@ -280,7 +278,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       assert.equal(db.squadEditRequests.filter((r: any) => r.status === "pending").length, 1);
       const natReqId = natBody.request.id;
 
-      // 1b. Duplicate identical nation request rejected
       const dupRes = await fetch(`${base}/api/club/squad/nation`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club", "x-test-tid": "t1" },
@@ -288,7 +285,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       });
       assert.equal(dupRes.status, 400);
 
-      // 1c. Club tries to change positions -> MUST go to pending approval, pos/altPositions unchanged
       const posRes = await fetch(`${base}/api/club/squad/positions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club", "x-test-tid": "t1" },
@@ -301,7 +297,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       assert.equal(db.players.find((p: any) => p.id === "bra_1").pos, "АП");
       const posReqId = posBody.request.id;
 
-      // 1d. Club can cancel its own pending position request
       const cancelRes = await fetch(`${base}/api/club/squad/edit-cancel`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club", "x-test-tid": "t1" },
@@ -310,7 +305,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       assert.equal(cancelRes.status, 200);
       assert.equal(db.squadEditRequests.find((r: any) => r.id === posReqId).status, "cancelled");
 
-      // 1e. Club resubmits position change & Admin views pending requests
       const posRes2 = await fetch(`${base}/api/club/squad/positions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club", "x-test-tid": "t1" },
@@ -326,7 +320,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const admList: any = await admListRes.json();
       assert.equal(admList.pending.length, 2);
 
-      // 1f. Admin rejects nationality cheat request -> nation remains Бразилия, notification pushed
       const rejRes = await fetch(`${base}/api/admin/squad-edit-request/respond`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "admin" },
@@ -336,7 +329,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       assert.equal(db.players.find((p: any) => p.id === "bra_1").nation, "Бразилия");
       assert.ok(db.clubNotifications.some((n: any) => n.teamId === "t1" && n.subtype === "rejected"));
 
-      // 1g. Admin approves position request -> player positions updated + notification pushed
       const appPosRes = await fetch(`${base}/api/admin/squad-edit-request/respond`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "admin" },
@@ -348,7 +340,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       assert.deepEqual(bra1.altPositions, ["ЛВ"]);
       assert.ok(db.clubNotifications.some((n: any) => n.teamId === "t1" && n.subtype === "approved"));
 
-      // 1h. Russian player -> foreign submitted by club -> Admin approve blocked by RPL 12+7 limit (already 13 leg in squad!)
       const rusReqRes = await fetch(`${base}/api/club/squad/nation`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club", "x-test-tid": "t1" },
@@ -363,7 +354,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       assert.equal(rusAppBlocked.status, 400);
       assert.equal(db.players.find((p: any) => p.id === "rus_1").nation, "Россия");
 
-      // 1i. Direct Admin call to /api/club/squad/nation applies immediately without pending queue
       const admDirectRes = await fetch(`${base}/api/club/squad/nation`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "admin", "x-test-tid": "t1" },
@@ -398,7 +388,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       { id: "wd1", teamId: "t_weak", role: "doctor", name: "Дежурный Фельдшер", age: 26, reputation: 46, pending: true },
     ];
 
-    // Verify dynamic specialist impact differences (not fixed +0.8/+0.7 constants)
     const impactElite = computeStaffTeamImpact({ staff: eliteStaff });
     const impactWeak = computeStaffTeamImpact({ staff: weakStaff });
     assert.ok(
@@ -411,7 +400,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     assert.ok(impactElite.possMod > 1.5);
     assert.ok(impactElite.tempoMod > 0.03);
 
-    // Check custom role & gk/attack/set_pieces/analyst individual impact
     const onlyGk = computeStaffTeamImpact({ staff: [eliteStaff[0], eliteStaff[2]] });
     const baseHeadOnly = computeStaffTeamImpact({ staff: [eliteStaff[0]] });
     assert.ok(onlyGk.defMod > baseHeadOnly.defMod, "GK coach must add defensive quality");
@@ -422,13 +410,11 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     const withCustomPsy = computeStaffTeamImpact({ staff: [eliteStaff[0], eliteStaff[8], eliteStaff[9]] });
     assert.ok(withCustomPsy.powerMod > baseHeadOnly.powerMod, "Custom staff roles (c_*) must measurably increase team impact");
 
-    // Check active ban penalty lowers staff impact
     const bannedNames = new Set<string>(["элитный тренер", "топ физрук"]);
     const impactBanned = computeStaffTeamImpact({ staff: eliteStaff, bannedNames });
     assert.ok(impactBanned.powerMod < impactElite.powerMod, "Suspended head/fitness coach must reduce powerMod");
     assert.ok(impactBanned.recoveryPerDayBonus < impactElite.recoveryPerDayBonus, "Suspended fitness coach must reduce recovery bonus");
 
-    // Verify full E2E buildCtx, buildUser, computeLightMatchProfile, computePlayerFatigue & public visibility
     const db: any = {
       settings: { season: "2026/27" },
       teams: [
@@ -491,7 +477,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
 
     const srv = buildFullTestSrv(db, express());
 
-    // Public visibility: specialty, bio, effRating preserved for club users
     const pubElite = srv.pubTeam(db.teams[0], false);
     const pubDoctor = pubElite.staff.find((s: any) => s.id === "sd1");
     assert.equal(pubDoctor.specialty, "Реабилитация и восстановление");
@@ -505,7 +490,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     const psySlot = slots.find((x: any) => x.role === "c_psych");
     assert.ok(psySlot?.member?.focusLabels.includes("психология"));
 
-    // Match context + fatigue + Light engine + AI prompt (ALL 9 assistants/custom specialists passed!)
     const ctx = await srv.buildCtx(db.fixtures[1]);
     assert.ok(ctx.staffImpact.home.recoveryPerDayBonus > ctx.staffImpact.away.recoveryPerDayBonus);
     assert.ok(ctx.fatigue.home.pe1.readiness > ctx.fatigue.away.pw1.readiness, `Elite recovery readiness (${ctx.fatigue.home.pe1.readiness}) must exceed weak (${ctx.fatigue.away.pw1.readiness})`);
@@ -528,7 +512,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     assert.ok(prof.powH > profEmpty.powH, `Elite staff powH (${prof.powH}) must exceed empty-staff baseline (${profEmpty.powH})`);
 
     const prompt = srv.buildUser(ctx, 1, 90, null, [], "full");
-    // Ensure ALL >4 staff specialists (including analyst, attack, set_pieces, custom c_psych & c_throwins) appear in AI prompt
     for (const expectedName of [
       "Тренер Вратарей Про",
       "Мастер Стандартов",
@@ -615,7 +598,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
 
     ensureClubBankStore(db, "t1");
     assert.equal(db.clubBank.t1.spendingLimits.stadium, 1_000_000);
-    // Strict low limits to verify blocking
     db.clubBank.t1.spendingLimits = {
       transfers: 100_000,
       logistics: 5_000,
@@ -623,7 +605,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       stadium: 2_000,
     };
 
-    // community_activity maps to stadium limit in checkBankSpendingLimit
     const stCheck = checkBankSpendingLimit(db, "t1", "stadium", 5_000);
     assert.equal(stCheck.ok, false);
     assert.match((stCheck as any).error, /лимит VLF Банка/);
@@ -701,7 +682,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     const port = (server.address() as any).port;
     const base = `http://127.0.0.1:${port}`;
     try {
-      // 3a. Booking a camp above logistics limit (5,000) is blocked for club
       const campRes = await fetch(`${base}/api/club/camps/book`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club" },
@@ -719,7 +699,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const campErr: any = await campRes.json();
       assert.match(String(campErr.error || ""), /лимит VLF Банка/);
 
-      // 3b. Accepting tournament travel above logistics limit (5,000) is blocked for club
       const trnRes = await fetch(`${base}/api/club/tournaments/trn_1/accept`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club" },
@@ -733,7 +712,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const trnErr: any = await trnRes.json();
       assert.match(String(trnErr.error || ""), /лимит VLF Банка/);
 
-      // 3c. Admin bypasses logistics limit on camp booking
       const campAdminRes = await fetch(`${base}/api/club/camps/book`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "admin" },
@@ -751,7 +729,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const campOk: any = await campAdminRes.json();
       assert.equal(campOk.ok, 1);
 
-      // 3d. Community activity above stadium limit (2,000 EUR = ~200,000 RUB -> 500,000 RUB = 5,000 EUR) blocked
       const commRes = await fetch(`${base}/api/club/community/activity`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club" },
@@ -767,7 +744,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const commErr: any = await commRes.json();
       assert.match(String(commErr.error || ""), /лимит VLF Банка/);
 
-      // 3e. Home stadium show plan above stadium limit (2,000 EUR) blocked
       const stadPlanRes = await fetch(`${base}/api/club/stadium/plan`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club" },
@@ -783,7 +759,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const stadPlanErr: any = await stadPlanRes.json();
       assert.match(String(stadPlanErr.error || ""), /лимит VLF Банка/);
 
-      // 3f. Away ticket buyout above stadium limit (2,000 EUR) blocked
       const awayRes = await fetch(`${base}/api/club/stadium/away-tickets`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-test-role": "club" },
@@ -797,7 +772,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
       const awayErr: any = await awayRes.json();
       assert.match(String(awayErr.error || ""), /лимит VLF Банка/);
 
-      // 3g. Raising stadium limit allows stadium plan to succeed
       db.clubBank.t1.spendingLimits.stadium = 500_000;
       const stadPlanOk = await fetch(`${base}/api/club/stadium/plan`, {
         method: "POST",
@@ -904,7 +878,6 @@ describe("Regression fixes for audit exploits & coaching impact", () => {
     assert.ok(db.telegramUsers.tg_222333444);
     assert.equal(db.settings.tgBotUpdateOffset, 900005);
 
-    // Duplicate update_id 900001 must not trigger another reply, while /start@Bot with payload succeeds
     const res2 = await srv.processIncomingTelegramUpdates(
       "test-token",
       [

@@ -302,7 +302,6 @@ export async function renderAdminMatchesDrawTab(rt: AdminTabRuntime): Promise<vo
               </div>
             `);
 
-            // Bind handlers
             bodyEl.querySelector('#modal_cancel_btn').onclick = () => { mEl.remove(); re(); };
 
             const btnCreate = bodyEl.querySelector('#btn_modal_create_playoffs');

@@ -1,5 +1,3 @@
-// National team page & interactive live draw studio
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { setHtml } from "./safe_dom.ts";
 export function registerClientNationalDraw(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -579,9 +577,9 @@ async function pgNational(app: any, subTeam?: any) {
 let WEATHER_CITY = 'Москва';
 let WEATHER_DATE = new Date().toISOString().slice(0, 10);
 let DRAW_CTX: any = {
-  tourn: 'cup_rpl', // 'cup_rpl' | 'cup_regions' | 'media_cup'
-  mediaMode: 'groups', // 'groups' | 'playoff'
-  stage: 'warmup', // 'warmup' | 'draw' | 'postdraw'
+  tourn: 'cup_rpl', 
+  mediaMode: 'groups', 
+  stage: 'warmup', 
   data: null,
   step: 0,
   maxSteps: 16,
@@ -590,8 +588,8 @@ let DRAW_CTX: any = {
   postdrawStep: 0,
   postdrawAuto: false,
   auto: false,
-  speed: 1, // 1: 3800ms, 2: 2200ms, 4: 800ms
-  INTERVAL_MS: 7000, // 7 секунд между репликами студии
+  speed: 1, 
+  INTERVAL_MS: 7000, 
   timer: null,
   warmupTimer: null,
   postdrawTimer: null,
@@ -751,7 +749,7 @@ function playFanfareSound() {
   if (!DRAW_CTX.sound) return;
   const ctx = getDrawAudio(); if (!ctx) return;
   try {
-    const notes = [261.63, 329.63, 392.00, 523.25]; // C, E, G, C
+    const notes = [261.63, 329.63, 392.00, 523.25]; 
     const now = ctx.currentTime;
     notes.forEach((freq: any, idx: any) => {
       const osc = ctx.createOscillator();
@@ -967,7 +965,7 @@ function initDrawTournament(type: any) {
   DRAW_CTX.step = 0;
   DRAW_CTX.warmupStep = 0;
   DRAW_CTX.postdrawStep = 0;
-  DRAW_CTX.stage = 'warmup'; // Сначала пре-шоу и разогрев!
+  DRAW_CTX.stage = 'warmup'; 
   DRAW_CTX.history = [];
   DRAW_CTX.currentBall = null;
   if (DRAW_CTX.timer) { clearInterval(DRAW_CTX.timer); DRAW_CTX.timer = null; }
@@ -1025,7 +1023,6 @@ function initDrawTournament(type: any) {
     DRAW_CTX.mediaPairs = [];
   }
 
-  // Запускаем генерацию 35 фраз пре-шоу одним промптом ИИ
   loadDrawAiScript('preshow', type, false);
 }
 async function loadDrawAiScript(phase: any, tourn: any, force: any = false) {
@@ -1126,7 +1123,6 @@ async function pgDraw(app: any, sub: any) {
     DRAW_CTX.tourn = 'cup_rpl';
   }
 
-  // Загружаем данные турниров и корзин
   if (!DRAW_CTX.data) {
     setHtml(app, '<div class="empty">Подключение к телевизионной студии…</div>');
     try {
@@ -1150,19 +1146,16 @@ async function pgDraw(app: any, sub: any) {
   const isLive = !!(__cliCtx.S.st?.liveDraw?.active || DRAW_CTX.data?.liveDraw?.active);
   const isAdmin = __cliCtx.S.me?.role === 'admin' || DRAW_CTX.data?.isAdmin;
 
-  // 1. Обычный пользователь зашёл при выключенном эфире
   if (!isLive && !isAdmin) {
     renderDrawStandby(app);
     return;
   }
 
-  // 2. Администратор при выключенном эфире видит пульт управления и запуск
   if (!isLive && isAdmin) {
     renderAdminDrawLaunch(app);
     return;
   }
 
-  // 3. Прямой эфир активен: инициализируем турнир и запускаем показ
   if (DRAW_CTX.step === 0 && !DRAW_CTX.history.length && !DRAW_CTX.pots.pot1.length) {
     initDrawTournament(__cliCtx.S.st?.liveDraw?.tournament || DRAW_CTX.tourn);
   }
@@ -1207,7 +1200,6 @@ function renderDrawStandby(app: any) {
     </div>
   </div>`);
 
-  // Быстрый опрос статуса эфира каждые 2.5 секунды (с паузой на скрытой вкладке и лёгким /state?lite=1)
   let standbyInflight = false;
   const standbyTimer = setInterval(async () => {
     if (!location.hash.startsWith('#/draw')) {
@@ -1340,7 +1332,6 @@ function renderAdminDrawLaunch(app: any) {
           playFanfareSound();
           __cliCtx.toast('🔴 Прямой эфир успешно запущен! Оповещение отправлено в Telegram.');
 
-          // Отправляем первую приветственную реплику в Telegram
           const dialogues = getTournamentDialogues(DRAW_CTX.tourn);
           if (dialogues.length) {
             const first = dialogues[0];
@@ -1763,7 +1754,6 @@ function renderRplClubDossiers() {
   </div>`;
 }
 function attachWarmupEvents(app: any, dialogues: any) {
-  // Переключение вкладок турниров (для админа)
   app.querySelectorAll('[data-tourn]').forEach((btn: any) => {
     btn.onclick = () => {
       initDrawTournament(btn.dataset.tourn);
@@ -1771,21 +1761,18 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   });
 
-  // Звук
   const btnSoundW = __cliCtx.$('#btn_toggle_sound');
   if (btnSoundW) btnSoundW.onclick = () => {
     DRAW_CTX.sound = !DRAW_CTX.sound;
     renderDrawPage(app);
   };
 
-  // Голос
   const btnVoiceW = __cliCtx.$('#btn_toggle_voice');
   if (btnVoiceW) btnVoiceW.onclick = () => {
     DRAW_CTX.voice = !DRAW_CTX.voice;
     renderDrawPage(app);
   };
 
-  // Остановка трансляции админом
   const btnStop = __cliCtx.$('#btn_admin_stop_draw');
   if (btnStop) {
     btnStop.onclick = async () => {
@@ -1794,7 +1781,6 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   }
 
-  // Следующая реплика
   const btnNext = __cliCtx.$('#btn_next_warmup');
   if (btnNext) {
     btnNext.onclick = () => {
@@ -1802,7 +1788,6 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   }
 
-  // Авто-разогрев
   const btnAuto = __cliCtx.$('#btn_toggle_warmup_auto');
   if (btnAuto) {
     btnAuto.onclick = () => {
@@ -1816,7 +1801,6 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   }
 
-  // Переход к лототрону
   const btnStartBowl = __cliCtx.$('#btn_start_lottery_bowl');
   if (btnStartBowl) {
     btnStartBowl.onclick = () => {
@@ -1824,7 +1808,6 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   }
 
-  // Сброс разогрева
   const btnReset = __cliCtx.$('#btn_reset_warmup');
   if (btnReset) {
     btnReset.onclick = () => {
@@ -1835,7 +1818,6 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   }
 
-  // Перегенерация 35 фраз ИИ
   const btnRegen = __cliCtx.$('#btn_regen_preshow');
   if (btnRegen) {
     btnRegen.onclick = () => {
@@ -1846,7 +1828,6 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   }
 
-  // Реакции зрителей
   app.querySelectorAll('[data-emo]').forEach((btn: any) => {
     btn.onclick = () => {
       const emo = btn.dataset.emo;
@@ -1859,10 +1840,8 @@ function attachWarmupEvents(app: any, dialogues: any) {
     };
   });
 
-  // ИИ и карточки команд
   attachAiChatEvents(app);
 
-  // Автопрокрутка ленты реплик вниз к активной фразе
   const wf = __cliCtx.$('#warmup_feed');
   if (wf) wf.scrollTop = wf.scrollHeight;
 }
@@ -1915,7 +1894,6 @@ function startDrawFromWarmup(app: any) {
   playFanfareSound();
   __cliCtx.toast('🎱 Официальная жеребьёвка началась! Лототрон запущен!');
 
-  // Отправляем в Telegram объявление о начале работы лототрона
   __cliCtx.api('/draw/tg-event', {
     type: 'draw_start',
     payload: { tournament: DRAW_CTX.tourn }
@@ -2456,7 +2434,6 @@ function attachDrawEvents(app: any) {
     };
   });
 
-  // ИИ-чат и события
   attachAiChatEvents(app);
 }
 function renderChatMessages() {
@@ -2471,7 +2448,6 @@ function renderChatMessages() {
   box.scrollTop = box.scrollHeight;
 }
 function attachAiChatEvents(app: any) {
-  // Выбор комментатора
   app.querySelectorAll('.draw-ai-speaker-btn').forEach((btn: any) => {
     btn.onclick = () => {
       app.querySelectorAll('.draw-ai-speaker-btn').forEach((b: any) => {
@@ -2488,7 +2464,6 @@ function attachAiChatEvents(app: any) {
     };
   });
 
-  // Отправка вопроса
   const btnSend = __cliCtx.$('#btn_send_draw_ai_question');
   const input = __cliCtx.$('#draw_ai_question_input');
   if (btnSend && input) {
@@ -2501,7 +2476,6 @@ function attachAiChatEvents(app: any) {
     };
   }
 
-  // Быстрые подсказки-вопросы (chips)
   app.querySelectorAll('.draw-quick-q-chip').forEach((chip: any) => {
     chip.onclick = () => {
       const q = chip.dataset.q || chip.textContent.trim();
@@ -2510,7 +2484,6 @@ function attachAiChatEvents(app: any) {
     };
   });
 
-  // Кнопки "Спросить ИИ-экспертов о клубе" в досье команд
   app.querySelectorAll('.btn-ask-ai-club').forEach((btn: any) => {
     btn.onclick = () => {
       const tName = btn.dataset.team;
@@ -2523,7 +2496,6 @@ function attachAiChatEvents(app: any) {
     };
   });
 
-  // Фильтр досье клубов по корзинам
   app.querySelectorAll('.draw-pot-filter-btn').forEach((btn: any) => {
     btn.onclick = () => {
       app.querySelectorAll('.draw-pot-filter-btn').forEach((b: any) => {
@@ -2549,7 +2521,6 @@ function attachAiChatEvents(app: any) {
     };
   });
 
-  // Живой поиск по досье клубов
   const searchInput = __cliCtx.$('#rpl_dossier_search');
   if (searchInput) {
     searchInput.oninput = () => {
@@ -2578,7 +2549,6 @@ async function sendDrawAiQuestion(customQuestion?: any, clubName?: any) {
   const activeBtn: any = document.querySelector('.draw-ai-speaker-btn.active');
   const speaker = activeBtn ? (activeBtn.dataset.spk || activeBtn.dataset.speaker) : (DRAW_CTX.selectedAiSpeaker || 'auto');
 
-  // Добавляем реплику пользователя
   const myAuthor = __cliCtx.S.me?.teamName ? `${__cliCtx.S.me.teamName} (Вы)` : 'Вы (Зритель)';
   DRAW_CTX.chat.push({
     author: myAuthor,
@@ -2586,7 +2556,6 @@ async function sendDrawAiQuestion(customQuestion?: any, clubName?: any) {
   });
   renderChatMessages();
 
-  // Индикатор ожидания ответа
   const pendingObj = {
     author: '🤖 Экспертиза Останкино',
     text: 'Анализирую тактические расклады и корзины...',
@@ -2743,7 +2712,6 @@ async function stepDraw(app: any) {
 
   setTimeout(() => playBallPopSound(), 180);
 
-  // Запрос комментария ведущего
   let commentaryData = {
     commentator: `Шар открыт! В слот ${targetSlot} отправляется ${drawnTeam.name}!`,
     guest: '«Отличный жребий, интрига закручивается!»',
@@ -2768,10 +2736,8 @@ async function stepDraw(app: any) {
     ...commentaryData
   });
 
-  // Озвучка комментатора
   speakCommentator(commentaryData.commentator);
 
-  // Отправка события вытянутого шара в Telegram!
   __cliCtx.api('/draw/tg-event', {
     type: 'ball',
     payload: {
@@ -2789,13 +2755,11 @@ async function stepDraw(app: any) {
     }
   }).catch(() => {});
 
-  // Конфетти для дерби и топ клубов
   if (commentaryData.dramaLevel === 'derby' || drawnTeam.pot === 1 || DRAW_CTX.step === DRAW_CTX.maxSteps) {
     playFanfareSound();
     triggerConfetti(__cliCtx.$('#stage_center'));
   }
 
-  // Если все шары вытянуты - шлём финишное резюме в Telegram и сразу запускаем ИИ-обсуждение итогов (15 фраз)
   if (DRAW_CTX.step === DRAW_CTX.maxSteps) {
     let summaryText = '';
     if (isRpl) {
@@ -2818,7 +2782,6 @@ async function stepDraw(app: any) {
       payload: { tournamentName: tName, summary: summaryText }
     }).catch(() => {});
 
-    // Генерируем 15 реплик обсуждения итогов одним ИИ-запросом по выпавшим группам/парам
     loadDrawAiScript('postdraw', DRAW_CTX.tourn, true);
     if (!DRAW_CTX.auto) {
       setTimeout(() => {
@@ -2829,7 +2792,6 @@ async function stepDraw(app: any) {
     }
   }
 
-  // Добавляем фанатские реплики в чат
   const fanReplies = [
     `Ого! ${drawnTeam.name} в ${targetSlot}! 🔥`,
     `Вот это жребий! Держитесь теперь! 🚀`,

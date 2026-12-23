@@ -1,5 +1,3 @@
-/* Банковский модуль клуба VLF */
-
 import { escHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {
@@ -485,7 +483,6 @@ async function renderClubBalanceTab(
       })
     : history;
 
-  // Build category totals for the active period + chartMode
   const catMap = new Map<string, { key: string; label: string; color: string; value: number; count: number }>();
   const defaultCats: Array<[string, string, string]> = [
     ["transfers", "Трансферы и контракты", "#2563eb"],
@@ -517,7 +514,6 @@ async function renderClubBalanceTab(
   const chartItems = [...catMap.values()].sort((a, b) => b.value - a.value);
   const chartTotal = chartItems.reduce((s, x) => s + x.value, 0);
 
-  // Filtered transactions for Feed
   const searchLow = UI_STATE.search.trim().toLowerCase();
   const filteredTx = periodHistory.filter((h) => {
     const amt = Number(h.amount || 0);
@@ -531,7 +527,6 @@ async function renderClubBalanceTab(
     return true;
   });
 
-  // Group filtered transactions by day
   const txGroups: Array<{ label: string; items: any[] }> = [];
   const txGroupMap = new Map<string, any[]>();
   for (const h of filteredTx) {
@@ -567,7 +562,6 @@ async function renderClubBalanceTab(
     adviceBtnText = "Оформить выезд";
   }
 
-  // Category spend vs limits
   const catSpendMap: Record<string, number> = {};
   for (const catObj of stats.byCategory || []) {
     catSpendMap[catObj.key] = Number(catObj.outflow || 0);
@@ -576,7 +570,6 @@ async function renderClubBalanceTab(
   const teamInitials = String(clubData?.team?.name || "КЛ").slice(0, 2).toUpperCase();
   const teamLogoUrl = clubData?.team?.logo || app?.teamLogo?.(teamId) || "";
 
-  // Render main HTML
   setHtml(cb, `
     <div class="cbk-wrap">
       <!-- TOP BAR -->
@@ -1184,7 +1177,6 @@ async function renderClubBalanceTab(
     `;
   }
 
-  // ---- WIRE EVENT HANDLERS ----
   async function savePref(patch: Record<string, any>) {
     if (!api) return;
     try {
@@ -1305,7 +1297,6 @@ async function renderClubBalanceTab(
     };
   }
 
-  // Open Receipt Modal on TX click
   cb.querySelectorAll("[data-tx-open]").forEach((row) => {
     (row as HTMLElement).onclick = () => {
       const id = (row as HTMLElement).dataset.txOpen;
@@ -1373,7 +1364,6 @@ async function renderClubBalanceTab(
     };
   });
 
-  // Goal Creation Modal
   const openCreateGoalModal = (prefillTitle = "", prefillTarget = 1_000_000, prefillIcon = "🎯") => {
     if (!modal) return;
     modal(
@@ -1451,7 +1441,6 @@ async function renderClubBalanceTab(
     };
   });
 
-  // Goal Deposit / Withdraw
   cb.querySelectorAll("[data-goal-op]").forEach((btn) => {
     (btn as HTMLElement).onclick = () => {
       const goalId = (btn as HTMLElement).dataset.goalId || "";
@@ -1511,7 +1500,6 @@ async function renderClubBalanceTab(
     };
   });
 
-  // Save Limits
   const saveLimitsBtn = cb.querySelector("#cbk_save_limits") as HTMLElement | null;
   if (saveLimitsBtn) {
     saveLimitsBtn.onclick = async () => {
@@ -1527,7 +1515,6 @@ async function renderClubBalanceTab(
     };
   }
 
-  // Currency Converter Modal
   const calcBtn = cb.querySelector("#cbk_quick_calc") as HTMLElement | null;
   if (calcBtn && modal) {
     calcBtn.onclick = () => {

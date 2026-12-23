@@ -1,4 +1,3 @@
-// Admin clubs, players, fixtures, budgets, coaches & league operations
 import type { Express } from "express";
 import type { ServerContext } from "../server_types.ts";
 
@@ -616,7 +615,6 @@ __srvCtx.app.get("/api/admin/participants", __srvCtx.admin, (_req, res) => {
       };
     });
 
-    // Check historical lineups too in case only done matches had savedAt
     for (const [lk, lv] of Object.entries(__srvCtx.db.lineups || {}) as [string, any][]) {
       if (lk.includes(`:${t.id}`) && Number(lv?.at || 0) > latestLineupAt) {
         latestLineupAt = Number(lv.at);
@@ -635,7 +633,6 @@ __srvCtx.app.get("/api/admin/participants", __srvCtx.admin, (_req, res) => {
     const furthestSubmitted = [...lineupEntries].reverse().find((x) => x.submitted) || null;
     const nextMatch = lineupEntries[0] || null;
 
-    // Last seen / login timestamps
     const lastLoginAt = Math.max(Number(actRec.lastLoginAt || 0), sessInfo.lastAt) || null;
     const lastSeenAt = Math.max(
       Number(actRec.lastSeenAt || 0),
@@ -764,7 +761,6 @@ __srvCtx.app.get("/api/admin/users-rating", __srvCtx.admin, (_req, res) => {
     }
   }
 
-  // Precompute manual lineups per team in current season
   const manualLineupsByTeam = new Map<string, { total: number; lastAt: number }>();
   for (const [lk, lv] of Object.entries(__srvCtx.db.lineups || {}) as [string, any][]) {
     if (!lv || lv.aiGenerated) continue;
@@ -781,7 +777,6 @@ __srvCtx.app.get("/api/admin/users-rating", __srvCtx.admin, (_req, res) => {
     manualLineupsByTeam.set(tid, cur);
   }
 
-  // Precompute tech defeats per team in current season
   const techDefeatsByTeam = new Map<string, number>();
   for (const f of allSeasonFx) {
     if (!f?.tech || typeof f.tech !== "object") continue;
@@ -793,7 +788,6 @@ __srvCtx.app.get("/api/admin/users-rating", __srvCtx.admin, (_req, res) => {
     }
   }
 
-  // Precompute transfers / requests per team
   const transfersByTeam = new Map<string, { count: number; lastAt: number }>();
   const bumpTr = (tid: string, at: any) => {
     if (!tid) return;
@@ -811,7 +805,6 @@ __srvCtx.app.get("/api/admin/users-rating", __srvCtx.admin, (_req, res) => {
     if (r?.clubId) bumpTr(r.clubId, r.at || r.createdAt);
   }
 
-  // Precompute friendlies per team
   const friendlyByTeam = new Map<string, { count: number; lastAt: number }>();
   for (const r of __srvCtx.db.friendlyRequests || []) {
     if (!r || !r.clubId) continue;
@@ -821,7 +814,6 @@ __srvCtx.app.get("/api/admin/users-rating", __srvCtx.admin, (_req, res) => {
     friendlyByTeam.set(r.clubId, cur);
   }
 
-  // Precompute predictions & interviews by actorKey
   const predsByActor = new Map<string, { count: number; lastAt: number }>();
   for (const p of __srvCtx.db.predictions || []) {
     if (!p?.actorKey) continue;
@@ -1052,7 +1044,6 @@ __srvCtx.app.get("/api/admin/users-rating", __srvCtx.admin, (_req, res) => {
     });
   }
 
-  // Also include non-club Telegram / spectator / prediction users
   const spectatorKeys = new Set<string>();
   for (const [tgKey, tgU] of Object.entries(__srvCtx.db.telegramUsers || {}) as [string, any][]) {
     const cleanTg = String(tgU?.tgId || tgKey).replace(/^tg_/, "").replace(/[^0-9]/g, "");
@@ -1885,7 +1876,6 @@ __srvCtx.app.post("/api/admin/player", __srvCtx.admin, (req, res) => {
   } else if (p.teamId && b.register !== false) {
     __srvCtx.tryAutoRegisterPlayer(p.teamId, p, true);
   }
-  // Дисквалификация:
   const reqBanComp = b.banComp !== void 0 ? String(b.banComp || "").trim() : "";
   const banCompNorm = __srvCtx.normDiscComp(reqBanComp);
   if (b.clearBan) {
@@ -1933,7 +1923,6 @@ __srvCtx.app.post("/api/admin/player", __srvCtx.admin, (req, res) => {
     }
   }
 
-  // Травма:
   if (b.clearInjury || b.injuryActive === false) {
     p.out = null;
   } else if ("out" in b) {
@@ -1950,7 +1939,6 @@ __srvCtx.app.post("/api/admin/player", __srvCtx.admin, (req, res) => {
     }
   }
   __srvCtx.pruneUnavailableFromSavedLineups();
-  // Аренда:
   if (b.clearLoan || b.isLoan === false) {
     delete p.loanFrom;
     delete p.loanFromId;
@@ -1979,7 +1967,7 @@ __srvCtx.app.post("/api/admin/player", __srvCtx.admin, (req, res) => {
     if (b.loanTerm !== void 0) p.loanTerm = String(b.loanTerm || "").trim() || null;
     else if (b.isLoan && !p.loanTerm) p.loanTerm = "\u0410\u0440\u0435\u043D\u0434\u0430";
   }
-  p.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  p.updatedAt = ( new Date()).toISOString();
   __srvCtx.save(["teams", "players"]);
   res.json({ ok: 1, player: __srvCtx.pubPlayer(p, null, true) });
 });
@@ -2024,7 +2012,7 @@ __srvCtx.app.post("/api/admin/player/move", __srvCtx.admin, (req, res) => {
       delete p.abroadClub;
       delete p.abroadCountry;
     }
-    p.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    p.updatedAt = ( new Date()).toISOString();
     moved.push(p);
   }
   if (!moved.length) return __srvCtx.fail(res, "\u0418\u0433\u0440\u043E\u043A\u0438 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u044B", 404);
@@ -2057,7 +2045,7 @@ __srvCtx.app.post("/api/admin/refresh", __srvCtx.admin, async (req, res) => {
           if (c.altPositions !== void 0) p.altPositions = __srvCtx.normalizeAltPositions(c.altPositions, p.pos);
           if (Array.isArray(c.achievements) && c.achievements.length) p.achievements = c.achievements;
           p.verified = true;
-          p.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+          p.updatedAt = ( new Date()).toISOString();
           n++;
         }
       });
@@ -2823,7 +2811,7 @@ __srvCtx.app.post("/api/admin/budget/adjust", __srvCtx.admin, (req, res) => {
     type: "admin_adjustment",
     typeLabel: "\u0420\u0443\u0447\u043D\u0430\u044F \u043A\u043E\u0440\u0440\u0435\u043A\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u0430\u0434\u043C\u0438\u043D\u0430",
     description: reason || (diff >= 0 ? `\u041F\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435 \u0431\u044E\u0434\u0436\u0435\u0442\u0430: +\u20AC${Math.abs(diff).toLocaleString("ru-RU")}` : `\u0421\u043F\u0438\u0441\u0430\u043D\u0438\u0435 \u0438\u0437 \u0431\u044E\u0434\u0436\u0435\u0442\u0430: -\u20AC${Math.abs(diff).toLocaleString("ru-RU")}`),
-    date: (/* @__PURE__ */ new Date()).toISOString(),
+    date: ( new Date()).toISOString(),
     byAdmin: true
   };
   if (!Array.isArray(__srvCtx.db.budgetHistory)) __srvCtx.db.budgetHistory = [];
@@ -2837,7 +2825,7 @@ __srvCtx.app.post("/api/admin/budget/award-prizes", __srvCtx.admin, (req, res) =
   const curSeason = seasonName || __srvCtx.db.settings.season || "2026/27";
   let count = 0;
   let totalAwarded = 0;
-  const now = (/* @__PURE__ */ new Date()).toISOString();
+  const now = ( new Date()).toISOString();
   if (Array.isArray(rplAwards)) {
     for (const aw of rplAwards) {
       if (!aw.teamId) continue;
@@ -3178,7 +3166,7 @@ __srvCtx.app.post("/api/admin/coach-request/respond", __srvCtx.admin, (req, res)
         delete __srvCtx.db.coaches[r.clubId];
       }
     }
-    const now = (/* @__PURE__ */ new Date()).toISOString();
+    const now = ( new Date()).toISOString();
     const member = {
       id: "staff_" + __srvCtx.uid(),
       name: r.name,
@@ -3215,7 +3203,7 @@ __srvCtx.app.post("/api/admin/coach-request/respond", __srvCtx.admin, (req, res)
     return res.json({ ok: 1, approved: true, member, request: __srvCtx.coachRequestView(r), message: `\u0417\u0430\u043C\u0435\u043D\u0430 \u043E\u0434\u043E\u0431\u0440\u0435\u043D\u0430 (${roleTitle}): ${member.name}` });
   }
   r.status = "rejected";
-  r.resolvedAt = (/* @__PURE__ */ new Date()).toISOString();
+  r.resolvedAt = ( new Date()).toISOString();
   r.resolvedBy = "admin";
   r.rejectReason = __srvCtx.cleanStr(reason, 300) || "\u041E\u0442\u043A\u043B\u043E\u043D\u0435\u043D\u043E \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u043E\u043C";
   __srvCtx.save(["staff", "coaches"]);
@@ -3239,7 +3227,7 @@ __srvCtx.app.post("/api/admin/squad-edit-request/respond", __srvCtx.admin, (req,
   const tm = __srvCtx.team(r.clubId);
   if (!tm) return __srvCtx.fail(res, "Клуб не найден");
   const p = __srvCtx.player(r.playerId);
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const nowIso = ( new Date()).toISOString();
   if (!Array.isArray(__srvCtx.db.clubNotifications)) __srvCtx.db.clubNotifications = [];
 
   if (action === "approve") {
@@ -3365,7 +3353,7 @@ __srvCtx.app.post("/api/admin/coach", __srvCtx.admin, async (req, res) => {
     teamId: teamId || "",
     teamName: tm ? tm.name : "",
     freeAgent: !tm,
-    appointedAt: tm ? (/* @__PURE__ */ new Date()).toISOString() : void 0,
+    appointedAt: tm ? ( new Date()).toISOString() : void 0,
     age: Number(reqAge) >= 25 && Number(reqAge) <= 85 ? Math.round(Number(reqAge)) : void 0,
     nationality: reqNat ? String(reqNat).trim() : "",
     specialty: reqSpec ? __srvCtx.cleanStr(reqSpec, 300) : "",
@@ -3407,7 +3395,7 @@ __srvCtx.app.post("/api/admin/coach/assign", __srvCtx.admin, (req, res) => {
   }
   if (tm) {
     delete c.freeAgent;
-    c.appointedAt = (/* @__PURE__ */ new Date()).toISOString();
+    c.appointedAt = ( new Date()).toISOString();
     if (c.role === "head") delete tm.coachVacant;
   } else {
     c.freeAgent = true;
@@ -3502,10 +3490,10 @@ function syncRplFridaySchedules() {
     if (list.some((f) => f.status !== "scheduled" || f.manualSchedule || f.postponed || f.origGameDate)) {
       continue;
     }
-    let sat = list.map((f) => f.date).find((d) => (/* @__PURE__ */ new Date(d + "T12:00:00Z")).getUTCDay() === 6);
+    let sat = list.map((f) => f.date).find((d) => ( new Date(d + "T12:00:00Z")).getUTCDay() === 6);
     if (!sat) {
       const d0 = list[0].date;
-      const day = (/* @__PURE__ */ new Date(d0 + "T12:00:00Z")).getUTCDay();
+      const day = ( new Date(d0 + "T12:00:00Z")).getUTCDay();
       sat = __srvCtx.addDays(d0, (6 - day + 7) % 7);
     }
     const tue = __srvCtx.addDays(sat, -4), wed = __srvCtx.addDays(sat, -3), thu = __srvCtx.addDays(sat, -2);

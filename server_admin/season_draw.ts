@@ -1,4 +1,3 @@
-// Admin seasons, breaks, playoffs, draw studio & prize structure
 import type { Express } from "express";
 import type { ServerContext } from "../server_types.ts";
 
@@ -619,7 +618,7 @@ function ensureSuperCupFixture(sName: any, startDate: any) {
   const startYear = parseInt(season.slice(0, 4), 10) || 2026;
   const satBefore = (d: any) => {
     let x = __srvCtx.addDays(d, -1);
-    while ((/* @__PURE__ */ new Date(x + "T12:00:00Z")).getUTCDay() !== 6) x = __srvCtx.addDays(x, -1);
+    while (( new Date(x + "T12:00:00Z")).getUTCDay() !== 6) x = __srvCtx.addDays(x, -1);
     return x;
   };
   const otherDates = (__srvCtx.db.fixtures || []).filter((f) => f.season === season && f.comp !== "supercup" && f.date).map((f) => f.date).sort();
@@ -850,7 +849,7 @@ function checkMidnightScheduleTick() {
   }
 }
 function getAvailableSeasons() {
-  const set = /* @__PURE__ */ new Set();
+  const set =  new Set();
   if (__srvCtx.db.settings?.season) set.add(__srvCtx.db.settings.season);
   if (Array.isArray(__srvCtx.db.fixtures)) {
     __srvCtx.db.fixtures.forEach((f) => {
@@ -994,7 +993,6 @@ function generateSeasonPlayoffs(targetSeason: any) {
   const leg1Date = __srvCtx.addDays(latestDate, 3);
   const leg2Date = __srvCtx.addDays(latestDate, 7);
   const newFixtures = [
-    // 1. RPL 13 vs FNL 4
     {
       id: __srvCtx.uid(),
       season,
@@ -1029,7 +1027,6 @@ function generateSeasonPlayoffs(targetSeason: any) {
       ag: null,
       pos: 0
     },
-    // 2. RPL 14 vs FNL 3
     {
       id: __srvCtx.uid(),
       season,
@@ -1064,7 +1061,6 @@ function generateSeasonPlayoffs(targetSeason: any) {
       ag: null,
       pos: 0
     },
-    // 3. FNL 16 vs 2LA Gold 3
     {
       id: __srvCtx.uid(),
       season,
@@ -1600,7 +1596,7 @@ __srvCtx.app.post("/api/admin/draw/start", __srvCtx.admin, (req, res) => {
   const viewers = getDrawRealViewersCount();
   __srvCtx.db.liveDraw = {
     active: true,
-    startedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    startedAt: ( new Date()).toISOString(),
     tournament,
     stage: "warmup",
     step: 0,

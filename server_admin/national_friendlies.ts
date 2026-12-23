@@ -1,4 +1,3 @@
-// Admin national teams, friendly requests & seasonal tournaments
 import type { Express } from "express";
 import type { ServerContext } from "../server_types.ts";
 
@@ -281,7 +280,7 @@ __srvCtx.app.post("/api/admin/friendly/resolve", __srvCtx.admin, (req, res) => {
     r.status = "rejected";
     __srvCtx.refundNtFriendlyIfNeeded(r);
     r.rejectReason = __srvCtx.cleanTxt(comment, 200) || "\u041E\u0442\u043A\u043B\u043E\u043D\u0435\u043D\u043E \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u043E\u043C";
-    r.resolvedAt = (/* @__PURE__ */ new Date()).toISOString();
+    r.resolvedAt = ( new Date()).toISOString();
     __srvCtx.save("friendlyRequests");
     return res.json({ ok: 1, rejected: true, message: r.nationalType ? `Заявка отклонена, клубу возвращено ${__srvCtx.NT_FRIENDLY_REFUND_ADS} просмотров` : "\u0417\u0430\u044F\u0432\u043A\u0430 \u043E\u0442\u043A\u043B\u043E\u043D\u0435\u043D\u0430" });
   }
@@ -505,7 +504,7 @@ __srvCtx.app.post("/api/admin/tournament", __srvCtx.admin, (req, res) => {
   const loc = __srvCtx.resolveWorldLocation({ country: String(country).trim(), city: String(city).trim() });
   const interval = Math.min(7, Math.max(1, Number(matchIntervalDays || 3)));
   const autoUnowned = autoAcceptUnowned !== false;
-  const nowIso = (/* @__PURE__ */ new Date()).toISOString();
+  const nowIso = ( new Date()).toISOString();
   const invitations: Record<string, any> = {};
   const acceptedInit: string[] = [];
   const pendingNotifyTeamIds: string[] = [];
@@ -687,13 +686,11 @@ __srvCtx.app.post("/api/admin/national/generate", __srvCtx.admin, async (req, re
   if (sortedPool.length > 0) {
     try {
       const candidateSet = new Map<string, any>();
-      // Всегда включаем легионеров за рубежом и предложенных игроками/болельщиками
       for (const p of sortedPool) {
         if (statsByPid.get(p.id)?.isAbroad || (votesMap.get(p.id) || 0) > 0) {
           candidateSet.set(p.id, p);
         }
       }
-      // Гарантируем достаточное число кандидатов по КАЖДОЙ точной позиции (учитывая запрос пользователя)
       for (const qPos of __srvCtx.NATIONAL_QUOTA_POSES) {
         const need = Math.max(4, (posTargets[qPos] || 0) * 2 + 2);
         let taken = 0;
@@ -776,14 +773,12 @@ __srvCtx.app.post("/api/admin/national/generate", __srvCtx.admin, async (req, re
     }
   }
 
-  // Строго приводим итоговый список к точным квотам по каждой позиции
   const targetMax = Math.min(count, sortedPool.length);
   const chosenIds: string[] = [];
   const have = new Set<string>();
   const posFilled: Record<string, number> = {};
   for (const pos of __srvCtx.NATIONAL_QUOTA_POSES) posFilled[pos] = 0;
 
-  // 1) Принимаем выборы ИИ, но не превышая квоту каждой позиции
   for (const id of llmSuggestedIds) {
     if (chosenIds.length >= targetMax) break;
     const pObj = byId.get(id);
@@ -796,7 +791,6 @@ __srvCtx.app.post("/api/admin/national/generate", __srvCtx.admin, async (req, re
     }
   }
 
-  // 2) Добираем недостающие квоты по точным позициям из отсортированного пула (по игре и объёму работы)
   for (const qPos of __srvCtx.NATIONAL_QUOTA_POSES) {
     const need = posTargets[qPos] || 0;
     for (const p of sortedPool) {
@@ -809,7 +803,6 @@ __srvCtx.app.post("/api/admin/national/generate", __srvCtx.admin, async (req, re
     }
   }
 
-  // 3) Если в ограниченном пуле (например, на основном этапе из расширенного) не хватило игроков редкой позиции — берём по доп. позиции, затем по линии
   for (const qPos of __srvCtx.NATIONAL_QUOTA_POSES) {
     const need = posTargets[qPos] || 0;
     if ((posFilled[qPos] || 0) >= need || chosenIds.length >= targetMax) continue;
@@ -835,7 +828,6 @@ __srvCtx.app.post("/api/admin/national/generate", __srvCtx.admin, async (req, re
     }
   }
 
-  // 4) Финальный добор до целевого количества, если какая-то линия в пуле оказалась меньше квоты
   for (const p of sortedPool) {
     if (chosenIds.length >= targetMax) break;
     if (!have.has(p.id)) {
@@ -962,7 +954,7 @@ __srvCtx.app.post("/api/admin/national/archive", __srvCtx.admin, (req, res) => {
   nt.archive ||= [];
   nt.archive.unshift({
     ...nt.current,
-    archivedAt: (/* @__PURE__ */ new Date()).toISOString().slice(0, 10)
+    archivedAt: ( new Date()).toISOString().slice(0, 10)
   });
   nt.current = {
     title: teamType === "u21" ? "Следующая пауза молодёжной сборной U21" : "Следующая пауза на матчи сборных",

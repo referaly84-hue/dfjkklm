@@ -105,7 +105,6 @@ describe("Relationships system (coach, director, favorite player)", () => {
     const { ctx, setGameDate } = makeCtx();
     assert.equal(MAX_FAVORITE_PLAYERS, 2);
 
-    // Pick 1st and 2nd favorite players
     const r1 = setClubFavoritePlayer(ctx, "t1", "p1");
     assert.equal(r1.ok, true);
     const r2 = setClubFavoritePlayer(ctx, "t1", "p2");
@@ -115,18 +114,16 @@ describe("Relationships system (coach, director, favorite player)", () => {
     assert.equal(rec.activeCount, 2);
     assert.equal(rec.hasFreeSlot, false);
     assert.equal(rec.canChange, false);
-    assert.equal(rec.items[0].unlockGameDate, addGameMonths("2026-07-01", 18)); // 2028-01-01
+    assert.equal(rec.items[0].unlockGameDate, addGameMonths("2026-07-01", 18));
 
     const summary = getPlayerRelationshipsSummary(ctx, "p1");
     assert.ok(summary.isClubFavoritePlayer);
     assert.equal(summary.isClubFavoritePlayer?.teamId, "t1");
 
-    // 1 year later (2027-07-01): still locked (< 1.5 game years)
     setGameDate("2027-07-01");
     const rTooSoon = setClubFavoritePlayer(ctx, "t1", "p3", { replacePlayerId: "p1" });
     assert.equal(rTooSoon.ok, false);
 
-    // 1.5 game years later (2028-01-01): unlocked!
     setGameDate("2028-01-01");
     const rAfter18m = setClubFavoritePlayer(ctx, "t1", "p3", { replacePlayerId: "p1" });
     assert.equal(rAfter18m.ok, true);
@@ -229,7 +226,7 @@ describe("Relationships system (coach, director, favorite player)", () => {
     assert.equal(pub.director.displayName, "Алексей Гендир");
     assert.equal(pub.favoritePlayers.length, 1);
     assert.equal(pub.favoritePlayers[0].id, "p1");
-    assert.equal(pub.admirersCount, 2); // p1 (+22 => 72) and p2 (+16 => 66)
+    assert.equal(pub.admirersCount, 2);
 
     const stats = buildDirectorStats(ctx, "tg_123456", true);
     assert.ok(stats);

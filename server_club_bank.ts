@@ -226,7 +226,6 @@ export function buildClubBankSummary(ctx: ClubBankContext, teamId: string) {
   const committedBonuses = Math.max(0, Math.round(Number(bonusesSummary?.committedTotal || 0)));
   const freeBeforeGoals = balance - committedBonuses;
 
-  // Cap total allocated across goals safely if balance dropped
   let rawGoalSum = pref.goals.reduce((s, g) => s + Math.max(0, Number(g.savedAmount || 0)), 0);
   const maxGoalCap = Math.max(0, freeBeforeGoals);
   const goals = pref.goals.map((g) => {
@@ -309,7 +308,6 @@ export function buildClubBankSummary(ctx: ClubBankContext, teamId: string) {
     .sort((a, b) => a.day.localeCompare(b.day))
     .slice(-14);
 
-  // Build upcoming commitments from real club state
   const upcomingCommitments: Array<{
     id: string;
     kind: "expense" | "income" | "reserve";
@@ -386,7 +384,6 @@ export function buildClubBankSummary(ctx: ClubBankContext, teamId: string) {
     });
   }
 
-  // Available sponsor income in current 24h cycle
   const sponsorAvailEur = (sponsorsSummary?.sponsors || []).reduce((sum: number, s: any) => {
     const leftViews = Math.max(0, Number(s.maxViews || 0) - Number(s.views || 0));
     return sum + leftViews * Number(s.rewardEur || 0);
@@ -409,18 +406,17 @@ export function buildClubBankSummary(ctx: ClubBankContext, teamId: string) {
     });
   }
 
-  // Real Financial Health Score (0..100)
   const fairPlayScore = Math.max(0, Math.min(100, Number(finesSummary?.fairPlayScore ?? 100)));
   const liquidityRatio = balance <= 0 ? 0 : Math.min(1, Math.max(0, freeBeforeGoals / Math.max(1, balance)));
-  const liquidityPts = balance < 0 ? 5 : balance < 250_000 ? 18 : Math.round(18 + liquidityRatio * 22); // up to 40
+  const liquidityPts = balance < 0 ? 5 : balance < 250_000 ? 18 : Math.round(18 + liquidityRatio * 22);
   const flowPts =
     totalOutflow === 0
       ? 22
       : totalInflow >= totalOutflow
         ? 25
-        : Math.max(8, Math.round(25 * (totalInflow / totalOutflow))); // up to 25
-  const kdkPts = Math.round((fairPlayScore / 100) * 20); // up to 20
-  const logisticsPts = unplannedAway.length === 0 ? 15 : Math.max(4, 15 - unplannedAway.length * 4); // up to 15
+        : Math.max(8, Math.round(25 * (totalInflow / totalOutflow)));
+  const kdkPts = Math.round((fairPlayScore / 100) * 20);
+  const logisticsPts = unplannedAway.length === 0 ? 15 : Math.max(4, 15 - unplannedAway.length * 4);
   const healthScore = Math.max(5, Math.min(100, liquidityPts + flowPts + kdkPts + logisticsPts));
 
   const healthLabel =

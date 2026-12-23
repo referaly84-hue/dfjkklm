@@ -1,5 +1,3 @@
-/* Стадионные активности (билеты, шоу, выезды) и Народный рейтинг (работа с обществом вне поля в будние дни) */
-
 import { clearEl, replaceSafeHtml, restoreNodes, setHtml, snapshotNodes } from "./safe_dom.ts";
 type PeoplesRatingPanelOpts = {
   embeddedInLeaders?: boolean;
@@ -1464,15 +1462,12 @@ function renderStadiumBowlSvg(opts: {
   const passSeats = Math.min(Math.max(0, cap - awaySeats), Math.max(0, opts.seasonPassHolders));
   const homeGenSeats = Math.max(0, cap - awaySeats - passSeats);
 
-  // Total inner perimeter = 1000 linear units around the stadium bowl
   const awayFrac = awaySeats / cap;
   const passFrac = passSeats / cap;
   const awayPctLabel = Math.round(awayFrac * 100);
   const homePctLabel = 100 - awayPctLabel;
   const passOfCapPct = Math.round(passFrac * 100);
 
-  // Visual proportional widths along a top/bottom architectural sector schematic (viewBox 320x136)
-  // Top + Bottom + Left tribunes = Home & Season Pass; Right tribune = Away sector (or wider when 50/50 neutral)
   const isZeroAway = awaySeats <= 0;
   const isNeutral = awayFrac >= 0.45;
   const isWideAway = !isNeutral && awayFrac >= 0.2;
@@ -1577,7 +1572,6 @@ async function renderClubStadiumTab(
     ST_DRAFT.includeCup = true;
   }
 
-  // Arena identity & aggregate KPIs
   const team = clubData?.team || {};
   const stadInfo = team.stadiumInfo || {};
   const arenaName = stadInfo.name || team.stadium || hub?.upcoming?.find((u: any) => u.role === "home")?.stadiumName || "Стадион клуба";

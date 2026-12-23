@@ -1,6 +1,3 @@
-// Teams/leagues seed, code registry, VAR eval, file DB flush, national teams, breaks, club families, discipline, ages & standings
-// Extracted from server.ts (169 top-level statements).
-
 import { computeExpectedPointsPair } from "./server_advanced_stats.ts";
 import { computeTournamentStandings } from "./server_camps_tournaments.ts";
 import { isManagedBundledLogo } from "./src/logos.ts";
@@ -245,7 +242,7 @@ function saveCodeRegistry() {
 function ensureTeamCodes() {
   if (!codeReg.admin || !Object.keys(codeReg.clubs || {}).length) loadCodeRegistry();
   if (!__srvCtx.db || !Array.isArray(__srvCtx.db.teams)) return;
-  const byNorm = /* @__PURE__ */ new Map();
+  const byNorm =  new Map();
   for (const [name, c] of Object.entries(codeReg.clubs)) byNorm.set(norm(name), c);
   const used = new Set(Object.values(codeReg.clubs).map(codeKey));
   if (codeReg.admin) used.add(codeKey(codeReg.admin));
@@ -283,12 +280,12 @@ var norm = (s: any) => String(s || "").toLowerCase().replace(/ё/g, "\u0435").re
 var sleep = (ms: any) => new Promise((r) => setTimeout(r, ms));
 
 var addDays = (d: any, n: any) => {
-  const t = /* @__PURE__ */ new Date(d + "T12:00:00Z");
+  const t =  new Date(d + "T12:00:00Z");
   t.setUTCDate(t.getUTCDate() + n);
   return t.toISOString().slice(0, 10);
 };
 
-var daysBetween = (a: any, b: any) => Math.round(((/* @__PURE__ */ new Date(b + "T12:00:00Z")).getTime() - (/* @__PURE__ */ new Date(a + "T12:00:00Z")).getTime()) / 864e5);
+var daysBetween = (a: any, b: any) => Math.round((( new Date(b + "T12:00:00Z")).getTime() - ( new Date(a + "T12:00:00Z")).getTime()) / 864e5);
 
 var esc = (s: any) => String(s == null ? "" : s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c] || c);
 
@@ -660,7 +657,7 @@ var DEFAULT_ASSISTANT_DETAILS = [
 var ASSISTANT_REFEREES = DEFAULT_ASSISTANT_DETAILS.map((a) => a.name);
 
 function computeBreakWindow(baseDateStr: any, durationDays: any) {
-  const dow = (/* @__PURE__ */ new Date(baseDateStr + "T12:00:00Z")).getUTCDay();
+  const dow = ( new Date(baseDateStr + "T12:00:00Z")).getUTCDay();
   let start = baseDateStr;
   if (dow !== 1 && dow !== 2) {
     const shift = (8 - dow) % 7;
@@ -1096,17 +1093,17 @@ function saveNow(immediatePg = false, dirtyKeys?: string | string[] | Set<string
   }
 }
 
-var mcache = /* @__PURE__ */ new Map();
+var mcache =  new Map();
 
 var MAX_MATCH_CACHE = 160;
 
 var MATCH_FETCH_BATCH_SIZE = 20;
 
-var matchMissingCache = /* @__PURE__ */ new Map();
+var matchMissingCache =  new Map();
 
-var matchFetchInflight = /* @__PURE__ */ new Map();
+var matchFetchInflight =  new Map();
 
-var matchFileWriteChains = /* @__PURE__ */ new Map<string, Promise<void>>();
+var matchFileWriteChains =  new Map<string, Promise<void>>();
 
 function touchMatchCache(id: string) {
   if (!id || !mcache.has(id)) return undefined;
@@ -1189,7 +1186,6 @@ async function ensureMatches(ids: string[]) {
       const p = new Promise<any>((resolve, reject) => {
         resolvers.set(id, { resolve, reject });
       });
-      // Prevent unhandled rejection if caller only awaits waitPromises via allSettled
       p.catch(() => {});
       matchFetchInflight.set(id, p);
       waitPromises.push(p);
@@ -1778,7 +1774,7 @@ function syncInternationalBreaksFromSeasonConfig(season = S()) {
 }
 
 function satOfDateStr(dateStr: string): string {
-  const d = /* @__PURE__ */ new Date(String(dateStr).slice(0, 10) + "T12:00:00Z");
+  const d =  new Date(String(dateStr).slice(0, 10) + "T12:00:00Z");
   const dow = d.getUTCDay();
   if (dow === 5) return addDays(dateStr, 1);
   if (dow === 6) return dateStr;
@@ -1813,7 +1809,7 @@ function rescheduleSeasonByBreakConfig(season = S()) {
     if (!d) continue;
     if (!oldRplMaxDate[r] || d > oldRplMaxDate[r]) oldRplMaxDate[r] = d;
     if (!oldRplSat[r]) oldRplSat[r] = satOfDateStr(d);
-    const dow = (/* @__PURE__ */ new Date(d + "T12:00:00Z")).getUTCDay();
+    const dow = ( new Date(d + "T12:00:00Z")).getUTCDay();
     if (dow === 6) oldRplSat[r] = d;
   }
 
@@ -1876,7 +1872,7 @@ function rescheduleSeasonByBreakConfig(season = S()) {
       const d = String(f.gameDate || f.date || "").slice(0, 10);
       if (!d) continue;
       if (!compOldSat[r]) compOldSat[r] = satOfDateStr(d);
-      const dow = (/* @__PURE__ */ new Date(d + "T12:00:00Z")).getUTCDay();
+      const dow = ( new Date(d + "T12:00:00Z")).getUTCDay();
       if (dow === 6) compOldSat[r] = d;
     }
     for (const f of compFx) {
@@ -2021,7 +2017,7 @@ function clubFamilyOf(tid: any) {
   if (cached && now - cached.at < 3000) return cached.ids;
   const t = team(tid);
   if (!t) return [tid];
-  const visited = /* @__PURE__ */ new Set([tid]);
+  const visited =  new Set([tid]);
   const queue = [tid];
   while (queue.length) {
     const curId = queue.shift();
@@ -2216,7 +2212,6 @@ function isAvail(p: any, date: any, comp: any = null, forTid: any = null) {
   const c = normDiscComp(comp);
   const isTrn = __srvCtx.isTournamentCompId(c);
   if (isTrn) {
-    // Зимние/летние турниры полностью изолированы: внешние и глобальные дисквалификации (РПЛ, Кубок, бан по дате, «все турниры») не действуют.
     if ((p.banByComp?.[c!]?.left || 0) > 0) return false;
   } else {
     if ((p.banLeft || 0) > 0) return false;
@@ -2231,7 +2226,6 @@ function isAvail(p: any, date: any, comp: any = null, forTid: any = null) {
     if (p.banUntil && (!date || p.banUntil >= date)) return false;
   }
   if (p.out && (!date || p.out.until >= date)) return false;
-  // вызван в сборную: недоступен клубу (кроме матчей самой сборной, где forTid — её tid)
   const forNt = ntTypeOfTid(forTid);
   if (date && ntCalledUpTypeOn(p.id, date)) {
     if (!forNt) return false;
@@ -2574,25 +2568,15 @@ var FNL_PRIZE_SCALE = [
 
 var CUP_PRIZE_SCALE = {
   groupParticipation: 3e5,
-  // 300 тысяч за участие в групповом этапе
   groupWin: 1e5,
-  // 100 тысяч за победу в группе
   r16Participation: 11e4,
-  // 110 тысяч за участие в 1/8 финала
   r16Win: 125e3,
-  // 125 тысяч за победу в 1/8 финала
   qfParticipation: 11e4,
-  // 110 тысяч за участие в 1/4 финала
   qfWin: 25e4,
-  // 250 тысяч за победу в 1/4 финала
   sfParticipation: 11e4,
-  // 110 тысяч за участие в полуфинале Пути РПЛ
   sfWin: 5e5,
-  // 500 тысяч за победу в полуфинале
   finalWinner: 113e4,
-  // 1 130 000 € для победителя финала
   finalRunnerUp: 38e4
-  // 380 000 € для проигравшего финалиста
 };
 
 function getTableForSeason(comp: any, targetSeason: any) {
@@ -2601,7 +2585,7 @@ function getTableForSeason(comp: any, targetSeason: any) {
     if (cur && cur.length) return cur;
   }
   const list = __srvCtx.db.fixtures.filter((f: any) => f.season === targetSeason && f.comp === comp && f.status === "done");
-  const teamIds = /* @__PURE__ */ new Set<string>();
+  const teamIds =  new Set<string>();
   list.forEach((f: any) => {
     if (f.home) teamIds.add(f.home);
     if (f.away) teamIds.add(f.away);
@@ -2674,7 +2658,7 @@ function table(comp: any, beforeDate?: any) {
   }
   let ids = __srvCtx.db.teams.filter((t: any) => t.comp === comp).map((t: any) => t.id);
   if (comp === "media_cup" || String(comp).startsWith("tournament_")) {
-    const s = /* @__PURE__ */ new Set();
+    const s =  new Set();
     if (String(comp).startsWith("tournament_")) {
       const trn = (__srvCtx.db.tournaments || []).find((x: any) => x && (x.compId === comp || "tournament_" + x.id === comp));
       (trn?.teamIds || []).forEach((id: string) => s.add(id));
@@ -2866,7 +2850,7 @@ var _torCountsMemo: { season: string; byComp: Map<string, TorCompStats> } | null
 async function getTeamOfRoundStatsForComp(comp: string): Promise<TorCompStats> {
   const curS = S();
   if (!_torCountsMemo || _torCountsMemo.season !== curS) {
-    _torCountsMemo = { season: curS, byComp: /* @__PURE__ */ new Map() };
+    _torCountsMemo = { season: curS, byComp:  new Map() };
   }
   const cached = _torCountsMemo.byComp.get(comp);
   if (cached) return cached;

@@ -1,5 +1,3 @@
-// Match page, live match painter & soccer pitch renderer
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { replaceOuterSafeHtml, replaceSafeHtml, setHtml } from "./safe_dom.ts";
 export function registerClientMatch(__cliCtx: any) {
   Object.defineProperties(__cliCtx, {
@@ -762,7 +760,6 @@ function paintMatch() {
         return `${halo}<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}" fill="${color}" fill-opacity="${op}" stroke="${stroke}" stroke-width="${sw}"/>`;
       };
 
-      // Pitch SVG (attacking half: Goal at top y=22, x=12..328)
       const pitchMarkersSvg = filteredShots.map((sh: any) => {
         const px = +(12 + (Number(sh.pitchX || 50) / 100) * 316).toFixed(1);
         const py = +(22 + (Number(sh.pitchY || 20) / 100) * 204).toFixed(1);
@@ -780,7 +777,6 @@ function paintMatch() {
         </g>`;
       }).join('');
 
-      // Goal Frame SVG (360 x 198; Left post=64.8, Right post=295.2, Crossbar=46.8, Line=159.9)
       const goalMarkersSvg = filteredShots.filter((sh: any) => sh.outcome !== 'blocked').map((sh: any) => {
         const gx = +(Number(sh.goalX ?? 50) * 3.6).toFixed(1);
         const gy = +(Number(sh.goalY ?? 54) * 1.95).toFixed(1);
@@ -802,7 +798,6 @@ function paintMatch() {
         </g>`;
       }).join('');
 
-      // Pitch Zone Counts for active team filter
       const zCnt = { sixYard: 0, box: 0, outside: 0, setPiece: 0 };
       const zGoals = { sixYard: 0, box: 0, outside: 0, setPiece: 0 };
       for (const sh of filteredShots) {
@@ -811,7 +806,6 @@ function paintMatch() {
         if (sh.outcome === 'goal') zGoals[k]++;
       }
 
-      // GK Impact Cards
       const renderGkSideCard = (side: any) => {
         const gkList = Array.isArray(shotMap.goalkeepers?.[side]) ? shotMap.goalkeepers[side] : [];
         const tName = side === 'home' ? hName : aName;
@@ -1329,7 +1323,6 @@ function paintMatch() {
       const btn = __cliCtx.$('#iask');
       btn.disabled = true;
       try {
-        // 1. Сначала реклама Adsgram
         const ext = await __cliCtx.ensureExt();
         const adRes = await ext.runAdsgramBlock(
           'interview_ask',
@@ -1337,7 +1330,6 @@ function paintMatch() {
           'Сначала просмотрите рекламу Adsgram, затем ваш вопрос пройдёт проверку и будет передан игроку в микст-зону.'
         );
         if (!adRes) return;
-        // 2. После просмотра рекламы — отправка на сервер (там проверка корректности вопроса и запрос к ИИ)
         const pendingEl = document.createElement('div');
         pendingEl.className = 'qa';
         pendingEl.textContent = 'Проверяем вопрос и передаём игроку…';

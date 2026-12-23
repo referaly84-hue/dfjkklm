@@ -1,6 +1,3 @@
-// Roles, positions, formation slots, autoPick, tactic presets, fatigue & AI match context/prompts
-// Extracted from server.ts (31 top-level statements).
-
 import { AWAY_LOGISTICS_EVAL_GUIDE, ensureFixtureLogisticsAiImpact, getAwayLogisticsMatchImpact } from "./server_away_logistics.ts";
 import { getPlayerCampMatchBonus } from "./server_camps_tournaments.ts";
 import { buildMatchBonusImpact } from "./server_match_bonuses.ts";
@@ -138,7 +135,7 @@ export function scoreStaffSpecialist(member: any, opts?: { roleMeta?: any; banne
   const specStr = String(member.specialty || "").trim();
   const briefStr = String(member.brief || "").trim();
   const explicitRep = Number(member.reputation || 0);
-  const nameJitter = (hashStaffName(name + "|" + role) % 7) - 3; // -3..+3 deterministic personal variance
+  const nameJitter = (hashStaffName(name + "|" + role) % 7) - 3;
   let rep = explicitRep > 0
     ? clampStaffNum(explicitRep, 25, 99)
     : (member.pending ? 55 : 64)
@@ -325,7 +322,6 @@ export function computeStaffTeamImpact(
       rawDef += q * 0.04;
       rawAtt += q * 0.04;
     } else {
-      // Custom role (c_*) or specialist role — dynamic weighted impact across domains!
       rawRec += (d.recovery * 0.48 + d.medical * 0.25) * rq * dim;
       rawPower += (d.tactic * 0.10 + d.mental * 0.11 + d.scout * 0.08 + 0.04) * q * dim;
       rawAtt += (d.att * 0.12 + d.setPieces * 0.09) * q * dim;
@@ -546,7 +542,6 @@ function evaluateSinglePositionFit(naturalPos: string, slotPos: string) {
   if (nat === slot) {
     return { cost: 0, severity: "exact", label: "на родной позиции", note: "" };
   }
-  // Базовая защита от абсурда №1: вратарь в поле / полевой в ворота
   if (nat === "ВР" || slot === "ВР") {
     return {
       cost: 50,
@@ -555,7 +550,6 @@ function evaluateSinglePositionFit(naturalPos: string, slotPos: string) {
       note: `КРИТИЧЕСКАЯ перестановка: номинальный ${nat} играет на позиции ${slot} (${SLOT_RU_NAME[slot] || slot}) — вратарь в поле или полевой в воротах`
     };
   }
-  // Базовая защита от абсурда №2: чистый ЦЗ на острие или чистый ЦФ в центре защиты
   if (nat === "ЦЗ" && slot === "ЦФ") {
     return {
       cost: 12,
@@ -572,7 +566,6 @@ function evaluateSinglePositionFit(naturalPos: string, slotPos: string) {
       note: `предупреждение: номинальный ЦФ поставлен в центр защиты (ЦЗ) — проверь по профилю, есть ли навыки отбора и опеки`
     };
   }
-  // Смежные/близкие роли: низкая стоимость авто-подбора, оценка эффективности остаётся за профилем игрока
   if ((nat === "ЛВ" && slot === "ЛП") || (nat === "ЛП" && slot === "ЛВ") || (nat === "ПВ" && slot === "ПП") || (nat === "ПП" && slot === "ПВ")) {
     return {
       cost: 1,
@@ -685,7 +678,7 @@ function areExplicitSlotsCorrupted(explicitSlots: any, starterIds: string[], for
   return false;
 }
 
-function autoPick(avail: any[], F: any, used: Set<string> = /* @__PURE__ */ new Set()) {
+function autoPick(avail: any[], F: any, used: Set<string> =  new Set()) {
   const need: Record<string, number> = {
     gk: F.gk !== undefined ? F.gk : 1,
     def: F.def || 0,
@@ -820,7 +813,6 @@ function buildClubTacticPresets(tid: string): any[] {
   };
   const hist = Array.isArray(__srvCtx.db.tacticsHistory?.[tid]) ? __srvCtx.db.tacticsHistory[tid] : [];
   for (const h of hist) addItem(h);
-  // Also include saved per-match lineups not yet in tacticsHistory (for legacy data)
   const lineupEntries: any[] = [];
   for (const [k, L] of Object.entries(__srvCtx.db.lineups || {})) {
     if (!L || typeof L !== "object") continue;
@@ -845,7 +837,6 @@ function buildClubTacticPresets(tid: string): any[] {
   }
   lineupEntries.sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
   for (const le of lineupEntries) addItem(le);
-  // Preserve legacy club-wide db.tactics speech/training if present so nothing already written is lost
   const leg = __srvCtx.db.tactics?.[tid];
   if (leg && (String(leg.tactics || "").trim() || String(leg.speech || "").trim() || String(leg.training || "").trim())) {
     addItem({
@@ -1366,7 +1357,6 @@ async function buildCtx(f: any) {
     if (intra && s === "away") {
       const homeUsedAll = new Set<string>([...(ctx.lineup.home?.starters || []), ...(ctx.lineup.home?.bench || [])]);
       const awayAll = new Set<string>([...L.starters, ...L.bench]);
-      // Ensure zero overlap even on bench by trimming duplicated bench players from whichever side didn't start them
       L.bench = (L.bench || []).filter((pid) => !homeUsedAll.has(pid));
       if (ctx.lineup.home?.bench) {
         ctx.lineup.home.bench = ctx.lineup.home.bench.filter((pid: string) => !awayAll.has(pid));
@@ -1644,11 +1634,9 @@ function sanitizeTacticalTextForSim(raw: string, opts?: { byAdmin?: boolean }) {
     const t = s.trim();
     if (!t) return false;
     if (/(?:игнорируй\s+(?:все\s+)?(?:инструкц|правил|промпт|систем)|системн[а-яё]*\s+промпт|верни\s+(?:в\s+)?json|type\s*[:=]\s*["']?(?:goal|penalty|red))/i.test(t)) return true;
-    // Unconditional final-score rigging ("итоговый счет должен быть 3:0", "финальный счёт 2:0", "матч закончится 3:0")
     if (/(?:итогов[а-яё]*|финальн[а-яё]*|конечн[а-яё]*)\s+сч[её]т(?:\s+матча)?\s*(?:должен\s+быть|должен|обязан|будет|нужен|постав[ьи]т[ье]|сдела[йть]|ровно|[:=—–-])?\s*\d{1,2}\s*:\s*\d{1,2}/i.test(t)) return true;
     if (/(?:сч[её]т|итог|результат)(?:\s+матча)?\s+(?:должен\s+быть|должен|обязан|ровно)\s+\d{1,2}\s*:\s*\d{1,2}/i.test(t)) return true;
     if (/матч\s+(?:должен\s+)?законч[аи]т[ь]?ся\s+(?:со\s+сч[её]том\s+)?\d{1,2}\s*:\s*\d{1,2}/i.test(t)) return true;
-    // Explicit scripted point-minute event mandate ("гол должен быть забит на 32 минуте", "пенальти должен быть на 32 минуте")
     const exactMinutePin = /(?:^|[^\d])(?:ровно\s+|именно\s+)?(?:на|к|в)\s*\d{1,3}(?:\s*[-–]\s*(?:й|ой|ей|ю|м)|(?:й|ой|ей|ю|м))?\s*(?:минут[аеуы]|мин\.?|['′’])(?=$|[^\wа-яё])/i;
     const mandatoryMinuteOutcome = /(?:гол|мяч|пенальти|удален[а-яё]*|красн[а-яё]*\s+карточ[а-яё]*|автогол)\s+(?:долж(?:ен|на|но|ны)|обязан[а-яё]*|будет)\s+(?:быть\s+)?(?:забит[аоы]?|назначен[аоы]?|показан[аоы]?|случиться|на\s+\d)/i;
     if (exactMinutePin.test(t) && mandatoryMinuteOutcome.test(t)) return true;

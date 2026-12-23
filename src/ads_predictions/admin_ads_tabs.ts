@@ -2,7 +2,6 @@ import { setHtml } from "../safe_dom.ts";
 import { B, ensureExtStyles, fmtCoins, fmtCountdown, fmtEuro, fmtShortCooldown, isRealConfiguredSdkBlockId } from './styles_and_auth.ts';
 import { runAdsgramBlock } from './ad_providers_client.ts';
 
-// ─── Admin Settings Adsgram Block Panel ───────────────────────────────────────
 export function renderAdminAdsSettingsHtml(ov: any, e: (s: any) => string): string {
   const defs = ov.settings?.adsgramBlockDefs || [];
   const blocks = ov.settings?.adsgramBlocks || {};
@@ -68,7 +67,6 @@ export function collectAdminAdsRequireS2S(): boolean {
   return !!inp?.checked;
 }
 
-// ─── Admin Tab: Personal Ads Cabinet ("Реклама") ──────────────────────────────
 let ADM_ADS_SUBTAB: 'overview' | 'clubs' | 'wallets' | 'logs' | 'settings' = 'overview';
 let ADM_ADS_CLUB_Q = '';
 let ADM_ADS_CLUB_COMP = 'all';
@@ -757,7 +755,6 @@ export async function renderAdminAdsTab(ab: HTMLElement, ov: any, _reloadAdmin: 
 
     setHtml(ab, heroHtml + bodyHtml);
 
-    // Wire actions
     const refreshBtn = document.getElementById('adcab_refresh');
     if (refreshBtn) refreshBtn.onclick = () => renderAdminAdsTab(ab, ov, _reloadAdmin);
 
@@ -1025,7 +1022,6 @@ export async function renderAdminAdsTab(ab: HTMLElement, ov: any, _reloadAdmin: 
   paint();
 }
 
-// ─── Admin Tab: Ad Errors ("Ошибка рекламы") ──────────────────────────────────
 let ADM_ADERR_CAT = 'all';
 let ADM_ADERR_BLK = 'all';
 let ADM_ADERR_Q = '';
@@ -1313,4 +1309,3 @@ export async function renderAdminAdErrorsTab(ab: HTMLElement, _ov: any, reloadAd
 
   paint();
 }
-

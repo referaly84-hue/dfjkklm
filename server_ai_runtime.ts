@@ -1,6 +1,3 @@
-// AI provider failover/circuit-breaker, usage tracking, JSON recovery, cardFrom, createPlayers & weather cache
-// Extracted from server.ts (50 top-level statements).
-
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import crypto2 from "crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
@@ -101,7 +98,7 @@ function httpErr(status: number, body: any) {
   return Object.assign(new Error(msg), { status, body, authInvalid, billingInvalid, leaked, daily: /PerDay|per day|daily/i.test(raw) });
 }
 
-var aiKeyStats = /* @__PURE__ */ new Map();
+var aiKeyStats =  new Map();
 
 function aiTodayStr() {
   return new Date().toISOString().slice(0, 10);
@@ -363,7 +360,6 @@ async function callProv(p: any, sys: string, user: string, o: any = {}) {
         config.temperature = o.temp;
       }
       const reqMax = Number(o.max || 8192);
-      // Always pass explicit maxOutputTokens (including gemini-4-*), reserving headroom for thinking tokens
       const safeMax = isGemini3Or4 ? Math.max(reqMax, 4096) : reqMax;
       config.maxOutputTokens = Math.min(safeMax, p.max || 32768);
       const extractUsage = (resp: any) => {
@@ -530,9 +526,9 @@ function llog(e: any) {
 
 var aiHistoryLoadedFromPg = false;
 
-var keyCooldown = /* @__PURE__ */ new Map();
+var keyCooldown =  new Map();
 
-var modelErrorStreak = /* @__PURE__ */ new Map<string, { streak: number; lastFailAt: number; lastOkAt: number; lastErr: string }>();
+var modelErrorStreak =  new Map<string, { streak: number; lastFailAt: number; lastOkAt: number; lastErr: string }>();
 
 var stickyFallbackModel: { model: string; until: number; replacedModel: string } | null = null;
 
@@ -880,7 +876,7 @@ function cardFrom(c: any, extra: any = {}) {
     character: clampCardText(c.character || "", 160),
     news: clampCardText(c.news || "", 200),
     verified: !!c.__llm,
-    updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    updatedAt: ( new Date()).toISOString(),
     out: null,
     banLeft: 0,
     seasonYC: 0,
@@ -929,7 +925,7 @@ async function createPlayers(names: any[], teamId?: string | null, hint?: string
   return out;
 }
 
-var wcache = /* @__PURE__ */ new Map<string, string>();
+var wcache =  new Map<string, string>();
 
 async function weather(tm: any, date?: string, time?: string) {
   const rawCity = typeof tm === "string" ? tm : (tm?.city || "\u041C\u043E\u0441\u043A\u0432\u0430");

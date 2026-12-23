@@ -33,7 +33,7 @@ export interface CampDestinationPreset {
   tz: number;
   climateNote: string;
   recommendedSeasons: CampSeasonType[];
-  priceIndex: number; // 0.85 .. 1.55
+  priceIndex: number;
   domesticRail?: boolean;
   hotels: {
     sport_3: string;
@@ -252,7 +252,6 @@ export interface CampsTournamentsContext {
 }
 
 export const CAMP_DESTINATIONS: CampDestinationPreset[] = [
-  // Турция и Средиземноморье
   {
     id: "tr_belek",
     country: "Турция",
@@ -329,7 +328,6 @@ export const CAMP_DESTINATIONS: CampDestinationPreset[] = [
     },
     pitchComplex: "Ayia Napa Municipality Football Fields",
   },
-  // ОАЭ и Катар
   {
     id: "ae_abu_dhabi",
     country: "ОАЭ",
@@ -387,7 +385,6 @@ export const CAMP_DESTINATIONS: CampDestinationPreset[] = [
     },
     pitchComplex: "Aspire Zone & Aspetar Sports Complex",
   },
-  // Испания и Португалия
   {
     id: "es_marbella",
     country: "Испания",
@@ -445,7 +442,6 @@ export const CAMP_DESTINATIONS: CampDestinationPreset[] = [
     },
     pitchComplex: "The Campus Quinta do Lago",
   },
-  // Альпы и Европа (лето)
   {
     id: "at_seefeld",
     country: "Австрия",
@@ -544,7 +540,6 @@ export const CAMP_DESTINATIONS: CampDestinationPreset[] = [
     },
     pitchComplex: "Sportski Centar FSS Stara Pazova",
   },
-  // Россия и СНГ
   {
     id: "ru_sochi",
     country: "Россия",
@@ -665,7 +660,6 @@ export const CAMP_DESTINATIONS: CampDestinationPreset[] = [
     },
     pitchComplex: "Стадион и поля Академии «Бунёдкор»",
   },
-  // Дальние мировые локации
   {
     id: "jp_tokyo",
     country: "Япония",
@@ -983,7 +977,6 @@ export function resolveWorldLocation(input: {
         ? { ...rKnown, region: input.regionHint || "Зарубежье" }
         : { lat: 41.0, lon: 29.0, tz: 3, region: input.regionHint || "Международное направление", priceIndex: 1.15, domestic: false });
 
-  // Deterministic gentle coordinate spread for custom cities in the same country so distances feel real
   let lat = base.lat;
   let lon = base.lon;
   if (!homeMatch && cityRaw) {
@@ -1105,7 +1098,6 @@ export function getCampTransportOptions(
     (originDomestic && domestic) ||
     (!!originCountry && !!destCountry && originCountry.trim().toLowerCase() === destCountry.trim().toLowerCase());
 
-  // Club bus (only internal/domestic routes up to 900km)
   const busAvail = sameCountry && distKm <= 900;
   const busCost = distKm <= 60 ? 800 : Math.round(1800 + distKm * 6.5);
   items.push({
@@ -1122,7 +1114,6 @@ export function getCampTransportOptions(
     desc: "Собственный комфортабельный лайнер клуба без затрат на авиабилеты.",
   });
 
-  // Train (Russian Railways only when both origin and destination are in Russia with rail access)
   const bothRussia = originDomestic && domestic;
   const railAvail = bothRussia && originDomesticRail && domesticRail && distKm <= 2400 && distKm > 80;
   const railReason = !bothRussia
@@ -1149,7 +1140,6 @@ export function getCampTransportOptions(
     desc: "Повышенный комфорт, тишина в дороге и минимум усталости.",
   });
 
-  // Regular flights (always available anywhere on Earth!)
   const baseAirRoundTrip =
     distKm < 1200
       ? 390 + Math.round(distKm * 0.12)
@@ -1178,7 +1168,6 @@ export function getCampTransportOptions(
     desc: "Раскладные кресла для основы, приоритетная посадка и питание на борту.",
   });
 
-  // Charter flight (flat aircraft round-trip cost by distance!)
   const charterCost =
     distKm < 1500
       ? Math.round(34000 + distKm * 18)
@@ -1413,7 +1402,6 @@ export function quoteTournamentTravel(
   const endDate = String(trn.endDate || startDate).trim();
   const nights = Math.max(2, daysDiff(startDate, endDate) + 1);
 
-  // Use club's current location (active/overlapping training camp) as travel origin if one exists during tournament dates
   const departingCamp = findDepartingCamp(db, tid, startDate, endDate);
   const campOriginLoc = departingCamp
     ? resolveWorldLocation({ country: departingCamp.country, city: departingCamp.city })
@@ -1452,7 +1440,6 @@ export function quoteTournamentTravel(
   const staffCount = Math.min(18, Math.max(Math.max(6, actualStaff + 1), Number(rawBody?.staffCount || actualStaff + 3)));
   const totalPeople = (roster.length > 0 ? squadPlayerIds.length : 18) + staffCount;
 
-  // Check if club already has an overlapping camp near the tournament city (<= 85 km)
   const overlappingCamp = (db.trainingCamps as TrainingCampRecord[]).find((c) => {
     if (!c || c.teamId !== tid || c.status === "cancelled") return false;
     const overlap = c.startDate <= endDate && c.endDate >= startDate;
@@ -1574,7 +1561,6 @@ export function getPlayerCampMatchBonus(db: any, tid: string, pid: string, match
     .filter((c) => {
       if (!c || c.teamId !== tid || c.status === "cancelled") return false;
       if (!Array.isArray(c.playerIds) || !c.playerIds.includes(pid)) return false;
-      // Active right now or completed within last 65 days
       if (c.startDate <= matchDate && c.endDate >= matchDate) return true;
       const sinceEnd = daysDiff(c.endDate, matchDate);
       return sinceEnd >= 0 && sinceEnd <= 65;
@@ -1601,7 +1587,6 @@ export function getPlayerCampMatchBonus(db: any, tid: string, pid: string, match
   }
   if (c.hotelTier === "resort_5" || c.hotelTier === "elite_villa") bonus += 1;
 
-  // Decay gently after camp ends
   const sinceEnd = Math.max(0, daysDiff(c.endDate, matchDate));
   const decay = sinceEnd <= 14 ? 1 : sinceEnd <= 35 ? 0.75 : 0.45;
   const energyBonus = Math.round(bonus * decay);
@@ -1634,7 +1619,6 @@ export function isTournamentTravelCovered(db: any, fixture: any, tid: string): {
       summary: `Выезд на турнир «${trn.name}» в г. ${trn.city} оплачен (${inv.travelPlan.hotelName})`,
     };
   }
-  // Even if auto-accepted by admin without explicit travel plan, check overlapping camp
   const fDate = String(fixture?.date || fixture?.gameDate || "");
   if (trn && fDate) {
     const loc = resolveWorldLocation({ country: trn.country, city: trn.city });
@@ -2269,7 +2253,6 @@ function generateSwissNextRound(ctx: CampsTournamentsContext, trn: any, nextRoun
     orderedIds = ctx.shuffle([...orderedIds], Math.random);
   }
 
-  // Track already-played pairings so Swiss avoids repeats whenever mathematically possible
   const playedPairs = new Set<string>();
   for (const f of existingFx) {
     playedPairs.add([f.home, f.away].sort().join("|"));
@@ -2278,7 +2261,6 @@ function generateSwissNextRound(ctx: CampsTournamentsContext, trn: any, nextRoun
   let working = [...orderedIds];
   trn.swissByes ||= {};
   if (working.length % 2 === 1) {
-    // Pick lowest-ranked team that has fewest byes
     const byeCandidate = working
       .slice()
       .reverse()
@@ -2405,7 +2387,6 @@ export function advanceSeasonalTournament(ctx: CampsTournamentsContext, compId: 
     const stageOrder = ["r32", "r16", "qf", "sf", "final"];
     const presentStages = stageOrder.filter((s) => poList.some((f: any) => f.cupStage === s));
 
-    // Spawn initial playoff stage if none exists yet
     if (!presentStages.length && seedPairsOrQualified && seedPairsOrQualified.length >= 2) {
       const pairs: [string, string][] = [];
       for (let i = 0; i + 1 < seedPairsOrQualified.length; i += 2) {
@@ -2514,10 +2495,8 @@ export function advanceSeasonalTournament(ctx: CampsTournamentsContext, compId: 
       const gTables = computeTournamentGroupTables(ctx, trn);
       let seededPairsFlat: string[] = [];
       if (gTables.length === 2 && cfg.advancePerGroup === 2 && gTables[0].rows.length >= 2 && gTables[1].rows.length >= 2) {
-        // 1A vs 2B, 1B vs 2A
         seededPairsFlat = [gTables[0].rows[0].id, gTables[1].rows[1].id, gTables[1].rows[0].id, gTables[0].rows[1].id];
       } else if (gTables.length === 4 && cfg.advancePerGroup === 2 && gTables.every((g: any) => g.rows.length >= 2)) {
-        // 1A vs 2B, 1C vs 2D, 1B vs 2A, 1D vs 2C
         seededPairsFlat = [
           gTables[0].rows[0].id, gTables[1].rows[1].id,
           gTables[2].rows[0].id, gTables[3].rows[1].id,
@@ -2801,7 +2780,6 @@ export function buildTournamentSchedulePlan(ctx: CampsTournamentsContext, trn: a
     return rounds;
   }
 
-  // Other formats: include all generated rounds sorted numerically + upcoming dynamic playoff/final stages
   const maxSpawned = allFx.reduce((m: number, f: any) => Math.max(m, Number(f.round || 0)), 0);
   const estTotal = estimateTournamentTotalRounds(formatType, cfg, teamCount);
   const totalToShow = Math.max(maxSpawned, trn.status === "scheduled" || trn.status === "inviting" ? estTotal : maxSpawned);
@@ -2941,7 +2919,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
     return { adapted: true, mode: "below_min_teams", matchesCreated: 0 };
   }
 
-  // Case 1: Nothing has started or finished yet -> cleanest possible full schedule rebuild (preserving roundRealDates!)
   if (nonScheduledFx.length === 0) {
     const matchesCreated = generateTournamentSchedule(ctx, trn);
     trn.scheduleAdaptedAt = new Date().toISOString();
@@ -2950,7 +2927,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
     return { adapted: true, mode: "full_rebuild", matchesCreated };
   }
 
-  // Case 2: Tournament already has done / live / generating matches -> keep them and adapt remaining scheduled matches
   const interval = Math.max(1, Number(trn.matchIntervalDays || 3));
   const maxDate = (list: any[]) =>
     list.map((f) => String(f.date || "")).filter(Boolean).sort().pop() || trn.startDate;
@@ -2961,7 +2937,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
 
   if (formatType === "round_robin_1" || formatType === "round_robin_2" || formatType === "league_final") {
     const legs: 1 | 2 = formatType === "round_robin_2" ? 2 : 1;
-    // Remove unstarted scheduled league/final fixtures and rebuild missing pairings cleanly
     db.fixtures = (db.fixtures || []).filter(
       (f: any) => !(f.comp === trn.compId && f.season === ctx.S() && f.status === "scheduled")
     );
@@ -3018,7 +2993,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
           teamIds: [],
         }));
       }
-      // Clean removed teams from groups and assign new teams to smallest group
       const inAnyGroup = new Set<string>();
       for (const g of trn.groups) {
         g.teamIds = (g.teamIds || []).filter((id: string) => acceptedSet.has(id));
@@ -3078,7 +3052,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
       }
     }
   } else if (formatType === "swiss") {
-    // Remove scheduled fixtures involving removed teams
     db.fixtures = (db.fixtures || []).filter(
       (f: any) => !(f.comp === trn.compId && f.season === ctx.S() && f.status === "scheduled" && (!acceptedSet.has(f.home) || !acceptedSet.has(f.away)))
     );
@@ -3090,7 +3063,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
       const anyCurStarted = curRoundFx.some((f: any) => f.status !== "scheduled");
 
       if (!anyCurStarted) {
-        // Undo any bye from curRound before re-pairing curRound
         const hadMatchInCur = new Set<string>();
         curRoundFx.forEach((f: any) => {
           hadMatchInCur.add(f.home);
@@ -3109,7 +3081,6 @@ export function adaptTournamentScheduleAfterMembershipChange(ctx: CampsTournamen
         );
         created += generateSwissNextRound(ctx, trn, curRound, roundDate);
       } else {
-        // Current round already partly started: pair any idle newly accepted team against a bye team (or another idle team)
         const activeInCur = new Set<string>();
         curRoundFx.forEach((f: any) => {
           activeInCur.add(f.home);
@@ -3377,7 +3348,6 @@ export function startCampsInviteSweep(ctx: CampsTournamentsContext) {
     try {
       processExpiredTournamentInvites(ctx);
     } catch {
-      // non-fatal background sweep
     }
   }, 15000);
   _inviteSweepTimer.unref?.();
@@ -3392,7 +3362,6 @@ export function stopCampsInviteSweep() {
 
 export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTournamentsContext) {
 
-  // Club: full camps & tournament invitations hub
   app.get("/api/club/camps", ctx.needClub, (req: any, res: Response) => {
     processExpiredTournamentInvites(ctx);
     const db = ctx.getDb();
@@ -3508,7 +3477,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     });
   });
 
-  // Club: live price quote for a camp anywhere on Earth
   app.post("/api/club/camps/quote", ctx.needClub, (req: any, res: Response) => {
     try {
       const q = quoteTrainingCamp(ctx, req.tid, req.body || {});
@@ -3518,7 +3486,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Club: book a winter or summer training camp
   app.post("/api/club/camps/book", ctx.needClub, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3533,7 +3500,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
       }
       const gDate = ctx.getCurrentGameDate();
 
-      // Prevent overlapping non-cancelled camps for the same team (multiple sequential camps are encouraged!)
       const overlap = (db.trainingCamps as TrainingCampRecord[]).find(
         (c) =>
           c &&
@@ -3642,7 +3608,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Club: update selected players for a planned/active camp (adjusting cost delta)
   app.post("/api/club/camps/:id/squad", ctx.needClub, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3676,7 +3641,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
         );
       }
 
-      // If removing players, refund 85% of per-person difference (airline/hotel change fee 15%)
       const budgetDelta = deltaCost > 0 ? -deltaCost : Math.round(Math.abs(deltaCost) * 0.85);
       const nowIso = new Date().toISOString();
       if (budgetDelta !== 0) {
@@ -3712,7 +3676,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Club: cancel a planned camp with realistic partial/full refund
   app.post("/api/club/camps/:id/cancel", ctx.needClub, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);
@@ -3757,7 +3720,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     res.json({ ok: 1, camp, refund, refundPct: Math.round(refundPct * 100), budget: t.budget });
   });
 
-  // Club: quote travel cost to an invited tournament
   app.post("/api/club/tournaments/:id/quote-travel", ctx.needClub, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3771,7 +3733,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Club: accept tournament invitation & pay for travel
   app.post("/api/club/tournaments/:id/accept", ctx.needClub, (req: any, res: Response) => {
     try {
       processExpiredTournamentInvites(ctx);
@@ -3888,7 +3849,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Club: decline tournament invitation
   app.post("/api/club/tournaments/:id/decline", ctx.needClub, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);
@@ -3913,7 +3873,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     res.json({ ok: 1, invitation: inv });
   });
 
-  // Admin: generate or regenerate schedule for accepted teams
   app.post("/api/admin/tournament/:id/generate", ctx.admin, (req: any, res: Response) => {
     try {
       processExpiredTournamentInvites(ctx);
@@ -3939,7 +3898,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Admin: manually advance next playoff/swiss stage if needed
   app.post("/api/admin/tournament/:id/advance", ctx.admin, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -3955,7 +3913,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Admin: quickly shift tournament round (or all rounds) real MSK date / time
   app.post("/api/admin/tournament/:id/round-schedule", ctx.admin, (req: any, res: Response) => {
     try {
       const db = ctx.getDb();
@@ -4059,7 +4016,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     }
   });
 
-  // Admin: set/clear MSK auto-close deadline for pending invites, or force-close pending now
   app.post("/api/admin/tournament/:id/invite-deadline", ctx.admin, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);
@@ -4114,7 +4070,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     res.json({ ok: 1, tournament: trn });
   });
 
-  // Admin: invite more clubs to an existing tournament
   app.post("/api/admin/tournament/:id/invite", ctx.admin, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);
@@ -4162,7 +4117,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     res.json({ ok: 1, added, adaptResult, tgInvitedCount, tournament: trn });
   });
 
-  // Admin: resend tournament invitation DMs in Telegram bot to all pending clubs
   app.post("/api/admin/tournament/:id/remind-invites", ctx.admin, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);
@@ -4179,7 +4133,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     res.json({ ok: 1, pendingCount: pendingIds.length, tgInvitedCount });
   });
 
-  // Admin: override a club's invitation status (or remove from tournament)
   app.post("/api/admin/tournament/:id/member-status", ctx.admin, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);
@@ -4260,7 +4213,6 @@ export function registerCampsAndTournamentsRoutes(app: Express, ctx: CampsTourna
     res.json({ ok: 1, adaptResult, tgInvitedCount, tournament: trn });
   });
 
-  // Admin: overview of all clubs' camps
   app.get("/api/admin/camps", ctx.admin, (req: any, res: Response) => {
     const db = ctx.getDb();
     ensureCampsDb(db);

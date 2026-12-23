@@ -1,5 +1,3 @@
-/* Инспектор привязок Telegram-бота, отвязка сторонних сервисов и редактор команд */
-
 import { setHtml } from "./safe_dom.ts";
 export interface MountTelegramBindingsOptions {
   container: HTMLElement;

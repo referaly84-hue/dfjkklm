@@ -188,7 +188,6 @@ function normalizeFlyeroTasks(rawResult: any): FlyeroTaskNormalized[] {
     const signature = String(item.signature || item.id || '').trim().slice(0, 128);
     if (!signature) continue;
     const status = String(item.status || 'incomplete').trim().toLowerCase();
-    // In FlyerAPI, 'incomplete' and 'abort' mean the task is NOT completed and must still be shown/checked.
     const completed = ['complete', 'completed', 'done', 'subscribed', 'success', 'ok'].includes(status);
     const linksSet = new Set<string>();
     const rawLinks = Array.isArray(item.links) ? item.links : [item.links, item.link, item.url].filter(Boolean);
@@ -254,7 +253,6 @@ async function callFlyeroApi(
         }
         continue;
       }
-      // Flyer API returns HTTP 200 with { error: "..." } on auth/validation/prohibited-method errors.
       if (json && typeof json === 'object' && json.error) {
         const errStr = String(json.error).slice(0, 200);
         if (/Prohibited method/i.test(errStr)) {
@@ -450,7 +448,6 @@ function creditLinkniSession(
     };
   }
 
-  // Predictions wallet credit (+4 coins)
   const wallet = ensureWallet(db, sess.actorKey);
   const curViews = Number(wallet.adCounts.coins_linkni || 0);
   if (curViews >= LINKNI_PREDICTIONS_MAX_VIEWS) {
@@ -502,9 +499,7 @@ function creditLinkniSession(
   };
 }
 
-
 export function registerExternalProvidersRoutes(app: Express, ctx: AdServerContext) {
-  // ─── Flyer Mandatory Startup Ad Gate & Webhooks ─────────────────────────────
   const grantFlyeroPass = (db: any, passKey: string, tgIdStr: string, intervalHours: number, now = Date.now()) => {
     const ttlMs = intervalHours > 0 ? intervalHours * 3600 * 1000 : 0;
     db.flyeroPasses ||= {};
@@ -890,7 +885,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       });
     }
 
-    // Check ONLY the assigned task signature(s) (strictly 1 subscription, never chain new tasks!)
     const targetSigs = sess.signatures.slice(0, 1);
     const checkCompletedVals = new Set(['complete', 'completed', 'done', 'subscribed', 'success', 'ok', 'true']);
     let allCheckPassed = targetSigs.length > 0;
@@ -934,7 +928,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
         .filter((t) => assignedSet.has(t.signature) && !t.completed && t.links.length > 0)
         .slice(0, 1)
         .map((t) => ({ ...t, links: t.links.slice(0, 1) }));
-      // If check_task explicitly flagged incomplete but get_tasks omitted it, honor check_task unless completed in refreshedAll
       if (!remaining.length && anyExplicitIncomplete) {
         const doneInList = refreshedAll.some((t) => assignedSet.has(t.signature) && t.completed);
         if (!doneInList) {
@@ -1053,7 +1046,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
     res.json({ ok: 1, message: 'Кэш перерывов Flyer сброшен — все пользователи пройдут проверку при следующем входе.' });
   });
 
-  // ─── Flyer Webhook Receiver (test / sub_completed / new_status) ───────────
   const handleFlyeroWebhook = async (req: any, res: any) => {
     pruneFlyeroAndLinkniSessions();
     const db = ctx.getDb();
@@ -1142,7 +1134,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
   });
   app.post('/api/ads/flyero/webhook', handleFlyeroWebhook);
 
-  // ─── Linkni Webhook Receiver & Client Flow (Sponsors + Predictions) ──────────
   const handleLinkniWebhook = (req: any, res: any) => {
     pruneFlyeroAndLinkniSessions();
     const db = ctx.getDb();
@@ -1305,7 +1296,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       });
     }
 
-    // placement === 'predictions'
     const wallet = ensureWallet(db, actor.actorKey);
     const curViews = Number(wallet.adCounts.coins_linkni || 0);
     if (curViews >= LINKNI_PREDICTIONS_MAX_VIEWS) {
@@ -1373,7 +1363,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       return ctx.fail(res, 'Награда по этой сессии Linkni уже зачислена.');
     }
 
-    // 1) Check real-time Webhook status first
     if (sess.webhookStatus === 'subscribed') {
       const credit = creditLinkniSession(ctx, sess, 'webhook', sess.webhookUserId);
       if (!credit.ok) return ctx.fail(res, credit.error);
@@ -1381,7 +1370,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       return res.json({ ok: 1, status: 'subscribed', credited: true, source: 'webhook', ...creditRest });
     }
 
-    // 2) Query Linkni Subscriptions API (GET https://go.linkni.me/api/subscriptions?code=...&sub_code=...)
     const apiRes = await queryLinkniSubscriptions(sess.sellCode, {
       subCode: sess.subCode,
       userId: sess.tgId || undefined,
@@ -1420,7 +1408,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       }
     }
 
-    // Fallback to non-subscribed / no_sponsors webhook if API returned empty
     if (sess.webhookStatus === 'no_sponsors') {
       return res.json({
         ok: 1,
@@ -1463,7 +1450,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
     });
   });
 
-  // ─── MGRAM (api.mgram.biz) Unlimited 2s-Pause Ad Tasks, Reply-Ads & Webhook ─
   interface PendingMgramSession {
     token: string;
     blockKey: string;
@@ -1603,7 +1589,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       consumed: false,
     });
     mgramCooldowns.set(actorKey, now);
-    // Track MGRAM stats strictly in mgram fields — never increment Adsgram completed counters
     const dbStat = ensureDbAdStat(db, blockKey);
     dbStat.mgramCompleted = Number(dbStat.mgramCompleted || 0) + 1;
     dbStat.lastAt = now;
@@ -1643,7 +1628,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
     }
 
     const userIdNum = Math.trunc(tgIdNum);
-    // Official MGRAM POST /tasks body: { user_id, language_code? } (fallback to { user_id } on HTTP 400)
     let apiRes = await callMgramApi(cfg.apiKey, 'POST', '/tasks', {
       user_id: userIdNum,
       ...(tgLang ? { language_code: tgLang } : {}),
@@ -1710,7 +1694,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       });
     }
 
-    // No subscription tasks available (skip: true or empty): check MGRAM Reply-Ads (POST /reply-ads/show)
     const replyRes = await callMgramApi(cfg.apiKey, 'POST', '/reply-ads/show', {
       user_id: userIdNum,
     });
@@ -1799,7 +1782,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
     }
 
     const now = Date.now();
-    // Check signed MGRAM webhook confirmations first
     const allConfirmedByWebhook = sess.taskIds.every(
       (id) => sess.webhookConfirmedIds.has(id) || mgramWebhookConfirmed.has(`${sess.tgId}:${id}`)
     );
@@ -1814,7 +1796,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
         user_id: userIdNum,
         ...(typedTaskIds.length === 1 ? { task_id: typedTaskIds[0] } : { task_ids: typedTaskIds }),
       });
-      // Fallback to bare { user_id } per official MGRAM /tasks/check docs if server rejects task_id/task_ids
       if (!apiRes.ok && apiRes.status === 400) {
         apiRes = await callMgramApi(cfg.apiKey, 'POST', '/tasks/check', {
           user_id: userIdNum,
@@ -1845,7 +1826,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
       const everyTargetInCompletedArray =
         completedArray.length > 0 && sess.taskIds.every((id) => completedArray.includes(id));
 
-      // Official MGRAM /tasks/check returns { ok: true, data: { completed: true } }
       verifiedCompleted =
         everyTargetExplicitlyCompleted ||
         everyTargetInCompletedArray ||
@@ -1904,7 +1884,6 @@ export function registerExternalProvidersRoutes(app: Express, ctx: AdServerConte
     let tsHeader = String(req.headers['x-mgram-timestamp'] || req.headers['x-timestamp'] || '').trim();
     let sigValue = rawSigHeader;
 
-    // Support both "t=...,v1=..." inside X-MGRAM-Signature and separate timestamp header
     if (rawSigHeader.includes('t=') && rawSigHeader.includes('v1=')) {
       const tMatch = rawSigHeader.match(/t=([^,\s]+)/);
       const vMatch = rawSigHeader.match(/v1=([^,\s]+)/);

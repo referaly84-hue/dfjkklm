@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-/**
- * Безопасный CLI-скрипт нормализации штаба (staff) и судейского корпуса (referees, assistants).
- *
- * По умолчанию работает в режиме DRY-RUN (ничего не изменяет).
- * Использование:
- *   DATABASE_URL="postgres://..." node scripts/cleanup_staff_officials.mjs
- *   DATABASE_URL="postgres://..." node scripts/cleanup_staff_officials.mjs --apply
- *   DATABASE_URL="postgres://..." node scripts/cleanup_staff_officials.mjs --apply --fill-missing-city
- */
 import pg from "pg";
 import {
   BASE_STAFF_OFFICIALS_REASONS,

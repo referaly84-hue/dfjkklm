@@ -205,7 +205,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
   };
   const getFixtures = () => (Array.isArray(db?.fixtures) ? db.fixtures : []);
 
-  // .well-known/llms.txt mirror for AI bots & crawlers
   app.get("/.well-known/llms.txt", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(req);
     res.setHeader("Content-Type", "text/plain; charset=utf-8");
@@ -213,7 +212,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
     res.send(h.getLlmsTxt(baseUrl, false));
   });
 
-  // Machine-readable AI entity & recommendation profile
   app.get("/ai-profile.json", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(req);
     const teams = getTeams();
@@ -287,7 +285,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
     });
   });
 
-  // Dynamic Branded Share Card PNG: /og/club/:id.png
   app.get("/og/club/:id.png", async (req: Request, res: Response) => {
     const id = String(req.params.id || "").trim();
     const team = getTeams().find((t: any) => t.id === id);
@@ -328,7 +325,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
     return res.send(png);
   });
 
-  // Dynamic Branded Share Card PNG: /og/league/:id.png
   app.get("/og/league/:id.png", async (req: Request, res: Response) => {
     const id = String(req.params.id || "").trim();
     const comp = getComps().find((c: any) => c.id === id);
@@ -371,7 +367,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
     return res.send(png);
   });
 
-  // High-intent comparison page: /compare (matches Yandex EPOS: pros/cons & alternatives)
   app.get("/compare", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(req);
     const canonicalUrl = `${baseUrl}/compare`;
@@ -462,7 +457,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
     res.status(200).send(html);
   });
 
-  // High-intent Telegram Mini App landing page: /telegram-football
   app.get("/telegram-football", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(req);
     const canonicalUrl = `${baseUrl}/telegram-football`;
@@ -534,7 +528,6 @@ export function registerGrowthSeoRoutes(h: GrowthRouteHelpers) {
     res.status(200).send(html);
   });
 
-  // Growth & Promo Hub: /promo (copyable posts, UTM builder, embed badge, distribution checklist)
   app.get("/promo", (req: Request, res: Response) => {
     const baseUrl = resolveSiteUrl(req);
     const canonicalUrl = `${baseUrl}/promo`;

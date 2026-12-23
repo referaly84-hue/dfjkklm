@@ -35,7 +35,7 @@ export interface PlayerMoodSummary {
   shortLabel: string;
   emoji: string;
   tone: PlayerMoodTone;
-  score: number; // 0..100
+  score: number;
   wantsToLeave: boolean;
   summary: string;
   factors: string[];
@@ -215,7 +215,6 @@ interface TeamContextSnapshot {
       recentTeamMatches: number;
     }
   >;
-  // Internal only: never leaked outside server calculation
   expectedStarterIds: Set<string>;
 }
 
@@ -234,7 +233,6 @@ function buildTeamContextSnapshot(ctx: PlayerMoraleContext, teamId: string): Tea
 
   const roster = ctx.rosterOf(teamId);
   const budget = Number(t?.budget || 6_000_000);
-  // Rough club ambition expectation (top-budget clubs expect top-5, mid-tier expect mid-table)
   const expectationMinPos =
     comp === "rpl" || comp === "fnl"
       ? budget >= 15_000_000
@@ -263,7 +261,6 @@ function buildTeamContextSnapshot(ctx: PlayerMoraleContext, teamId: string): Tea
     }
   }
 
-  // Recent form wins/losses
   const fChars = recentForm.split("");
   const wins = fChars.filter((c) => c === "В").length;
   const losses = fChars.filter((c) => c === "П").length;
@@ -276,7 +273,6 @@ function buildTeamContextSnapshot(ctx: PlayerMoraleContext, teamId: string): Tea
     else if (losses >= 3) tableStandingMoodDelta -= 4;
   }
 
-  // Collect completed season matches for this team
   const teamDone = (Array.isArray(db.fixtures) ? db.fixtures : [])
     .filter(
       (f: any) =>
@@ -367,7 +363,6 @@ function buildTeamContextSnapshot(ctx: PlayerMoraleContext, teamId: string): Tea
     }
   }
 
-  // Internal determination of players who expect starting roles (NEVER returned to client!)
   const tacticStarters = new Set<string>(
     Array.isArray(db.tactics?.[teamId]?.starters) ? db.tactics[teamId].starters : []
   );
@@ -506,14 +501,12 @@ export function computePlayerMood(
   let score = 62;
   const factors: string[] = [];
 
-  // 1. Playing time impact — fundamentally different for starter-expectation vs reserve-expectation players!
   let lowMinutesConcern = false;
   let playingGreat = false;
 
   if (expectsRegularStart) {
     if (teamMatches === 0) {
-      // Early / preseason baseline: starters usually positive or calm, small organic variance
-      const preVar = (h % 19) - 6; // -6..+12
+      const preVar = (h % 19) - 6;
       score += 6 + preVar;
       factors.push("Готов к борьбе за место на поле со старта сезона");
     } else if (startRate >= 0.65 || (st.recentTeamMatches >= 2 && st.recentStarts >= st.recentTeamMatches - 1)) {
@@ -533,9 +526,8 @@ export function computePlayerMood(
       factors.push(`Ожидал больше выходов в старте (лишь ${st.starts} стартов из ${teamMatches})`);
     }
   } else {
-    // Bench / reserve / rotation player: does NOT get offended if they aren't in starting XI every game!
     if (teamMatches === 0) {
-      score += (h % 13) - 2; // 60..72 calm/motivated
+      score += (h % 13) - 2;
       factors.push("Спокойно работает на тренировках и ждёт своего шанса");
     } else if (st.games > 0) {
       const subBoost = st.starts > 0 ? 14 : 9;
@@ -547,7 +539,6 @@ export function computePlayerMood(
           : `Ценит доверие при выходах на замену (${st.games} матчей)`
       );
     } else if (teamMatches >= 8 && age >= 24 && age <= 30 && availableNow) {
-      // Only if a prime-age player gets literally ZERO minutes after 8+ matches might mild concern creep in
       score -= 7;
       factors.push("Пока обходится без игровой практики, но сохраняет профессионализм");
     } else {
@@ -556,7 +547,6 @@ export function computePlayerMood(
     }
   }
 
-  // 2. Personal performance
   if (avgRat !== null) {
     if (avgRat >= 7.3) {
       score += 7;
@@ -570,7 +560,6 @@ export function computePlayerMood(
     score += 5;
   }
 
-  // 3. League table standing & recent club form
   score += teamSnap.tableStandingMoodDelta;
   if (teamSnap.tablePos && teamSnap.playedLeague >= 2) {
     if (teamSnap.tableStandingMoodDelta >= 8) {
@@ -580,13 +569,10 @@ export function computePlayerMood(
     }
   }
 
-  // 4.5. Personal relationships: favorite coach, favorite human director, GM favorite player
   const relSummary = ctx.getRelationshipsSummary ? ctx.getRelationshipsSummary(p) : null;
   const relMods = relSummary?.moraleModifiers || null;
 
-  // 4. Persistent morale adjustments & coach friction (saved in db.playerMorale[p.id])
   let coachFriction = clamp(Number(saved.coachFriction || 0), 0, 100);
-  // Organic subtle coach friction when strict coach + fiery character + low minutes or slump (if not recently resolved by talk)
   const resolvedRecently =
     Number(saved.lastTalkResolvedCoachAt || 0) > 0 &&
     Date.now() - Number(saved.lastTalkResolvedCoachAt) < 14 * 24 * 60 * 60 * 1000;
@@ -605,7 +591,6 @@ export function computePlayerMood(
     }
   }
 
-  // Organic subtle non-bench unhappiness on struggling clubs or restless stars so rosters feel varied
   if (!saved.talkDelta && !saved.customOverride) {
     if (h % 17 === 0 && fiery && !playingGreat && expectsRegularStart && !lowMinutesConcern) {
       score -= 10;
@@ -631,7 +616,6 @@ export function computePlayerMood(
 
   score = clamp(Math.round(score), 5, 99);
 
-  // Determine nuanced mood code (9 possible statuses!)
   let code: PlayerMoodCode;
   const leavePressure =
     (100 - score) * 0.55 +
@@ -662,11 +646,9 @@ export function computePlayerMood(
     code = "calm";
   }
 
-  // If coach_conflict or wants_leave was explicitly softened by talk, respect it cleanly
   if (saved.forcedMood && MOOD_META[saved.forcedMood as PlayerMoodCode]) {
     const sinceTalkMs = Date.now() - Number(saved.lastTalkAtMs || 0);
     if (sinceTalkMs < 20 * 60 * 1000 && talkDelta > 0) {
-      // Keep talk outcome consistent right after conversation
       if (code === "wants_leave" && saved.forcedMood !== "wants_leave" && score >= 45) {
         code = saved.forcedMood as PlayerMoodCode;
       }
@@ -776,15 +758,12 @@ export function updateMoraleAfterMatch(ctx: PlayerMoraleContext, f: any, m: any)
         if (rat !== undefined && rat >= 7.6) delta += 2;
         if (Number(ps?.rc || 0) > 0) friction += 6;
       } else if (min > 0) {
-        // Came off bench — happy for reserve, slightly mixed for core starter if happened repeatedly
         delta += expectsStart ? -1 : won ? 4 : 2;
       } else if (onBench && expectsStart && ctx.isAvail(p, f.date, f.comp)) {
-        // Unused starter-tier player loses a bit of mood; bench-tier player does NOT!
         delta -= 4;
         if (lost) friction += 4;
       }
 
-      // Natural slight decay of old grudge/boost over matches
       if (friction > 0 && started && won) friction = Math.max(0, friction - 4);
       rec.matchDelta = clamp(Math.round(delta * 0.9), -25, 25);
       if (friction > 0) {

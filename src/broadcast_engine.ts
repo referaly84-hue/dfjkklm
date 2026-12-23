@@ -1,6 +1,3 @@
-// Живая трансляция: полный пул реальных комментаторов, вторые голоса, региональные назначения,
-// факты эфира, реалистичная дисциплина и разнообразие VAR
-
 export type CommentatorTier = "top" | "grid" | "lower" | "second" | "caucasus";
 
 export interface CommentatorProfile {
@@ -22,7 +19,6 @@ export interface CommentatorProfile {
 }
 
 export const COMMENTATORS: CommentatorProfile[] = [
-  // ═══ ВЕРХНИЙ ЯРУС И ГЛАВНЫЕ ВЫВЕСКИ ═══
   {
     id: "naguchev",
     name: "Роман Нагучев",
@@ -114,7 +110,6 @@ export const COMMENTATORS: CommentatorProfile[] = [
     soloSample: "Замер весь стадион перед этим штрафным! Стенка выстроена, разбег — и сейчас может решиться судьба тайма!"
   },
 
-  // ═══ ПО ВСЕЙ СЕТКЕ ТУРА ═══
   {
     id: "mossakovsky",
     name: "Михаил Моссаковский",
@@ -242,7 +237,6 @@ export const COMMENTATORS: CommentatorProfile[] = [
     soloSample: "Капитан сразу подзывает защитников и показывает жестом: успокоились, держим линию — после пропущенного мяча важно не поплыть."
   },
 
-  // ═══ СЕРЕДИНА И НИЗ ТАБЛИЦЫ (часто + ФНЛ/Кубок без топ-афиш) ═══
   {
     id: "pirozhkov",
     name: "Олег Пирожков",
@@ -280,7 +274,6 @@ export const COMMENTATORS: CommentatorProfile[] = [
     soloSample: "Хозяева прижались к своей штрафной, но посмотрите, с каким азартом ложатся под каждый удар — вот он нерв борьбы за очки!"
   },
 
-  // ═══ ДВОЙНОЕ НАЗНАЧЕНИЕ: ОСНОВНЫЕ + ВТОРЫЕ ГОЛОСА ═══
   {
     id: "zhuravel",
     name: "Тимур Журавель",
@@ -336,7 +329,6 @@ export const COMMENTATORS: CommentatorProfile[] = [
     soloSample: "Четыре в три вылетают гости! Главное сейчас не передержать мяч на входе в штрафную!"
   },
 
-  // ═══ ОТДЕЛЬНАЯ ГРУППА: ВТОРЫЕ ГОЛОСА В КАБИНЕ ═══
   {
     id: "krestinin",
     name: "Александр Крестинин",
@@ -410,7 +402,6 @@ export const COMMENTATORS: CommentatorProfile[] = [
     soloSample: "Мяч на этом отрезке заметно дробит на кочке — отсюда и лишнее касание при приёме у штрафной."
   },
 
-  // ═══ СЕВЕРНЫЙ КАВКАЗ («Ахмат» и «Динамо» Махачкала и др.) ═══
   {
     id: "ibragimov",
     name: "Магомед Ибрагимов",
@@ -559,22 +550,18 @@ export function resolveMatchCommentatorBooth(
   const preseasonLowerPairing = hPos === null && aPos === null && !oneBigClub && !isCaucasusDerby && ((h >>> 2) % 100) < 55;
   const isLowerMatch = !isTopTier && !isBigStage && (bothLowerHalf || preseasonLowerPairing || /^(2la|2lb|media)/.test(comp));
 
-  // Determine main lead pool according to tier rules
   let leadPoolIds: string[];
   let assignmentReason = "Назначение по сетке тура";
   if (isMainMarquee) {
-    // Главное внимание — четвёрка Нагучев, Трушечкин, Генич, Шнякин (плюс Черданцев на части афиш)
     leadPoolIds = (isMot || (h % 10) < 8) ? BIG_FOUR_IDS : TOP_TIER_IDS;
     assignmentReason = isMot ? "Матч тура — главная комментаторская пара" : "Главная вывеска / верхний ярус";
   } else if (isTopTier) {
     leadPoolIds = TOP_TIER_IDS;
     assignmentReason = "Матч верхнего яруса";
   } else if (isLowerMatch) {
-    // Пирожков и Шмельков чаще получают середину и низ таблицы (~65%), остальные из сетки тура (~35%)
     leadPoolIds = (h % 100) < 65 ? LOWER_TIER_IDS : GRID_CORE_IDS;
     assignmentReason = "Матч середины / нижней части таблицы";
   } else {
-    // По всей сетке тура: Моссаковский, Аксёнов, Неценко, Жичкин + остальные комментаторы сетки
     leadPoolIds = (h % 100) < 58 ? GRID_CORE_IDS : GRID_LEAD_IDS;
     assignmentReason = "Стандартная сетка тура";
   }
@@ -582,7 +569,6 @@ export function resolveMatchCommentatorBooth(
   const pickedLeadId = leadPoolIds[h % leadPoolIds.length];
   let lead = getCommentatorById(pickedLeadId) || COMMENTATORS[0];
 
-  // Caucasus match special rule: connect Ибрагимов и Ахмадов ("их ставят на «Ахмат» и махачкалинское «Динамо»")
   let co: CommentatorProfile | null = null;
   if (isCaucasus) {
     const caucId = ((h >>> 3) % 2 === 0) ? "ibragimov" : "ahmadov";
@@ -593,22 +579,18 @@ export function resolveMatchCommentatorBooth(
       assignmentReason = "Кавказский матч — региональная пара";
     } else if (isPrimaryCaucasus || (h % 100) < 85) {
       if (isTopTier) {
-        // Big game involving Ахмат / Динамо Мх: top lead + Ибрагимов/Ахмадов in the booth
         co = getCommentatorById(caucId)!;
       } else if ((h % 100) < 40) {
-        // Regional voice leads with a second voice or partner
         lead = getCommentatorById(caucId)!;
         const secPick = SECOND_VOICE_IDS[(h >>> 5) % SECOND_VOICE_IDS.length];
         co = (h % 3 === 0) ? getCommentatorById(otherCaucId) : getCommentatorById(secPick);
       } else {
-        // Tour lead + Ибрагимов/Ахмадов connected to broadcast
         co = getCommentatorById(caucId)!;
       }
       assignmentReason = "Подключён региональный комментатор Северного Кавказа";
     }
   }
 
-  // Regular second-voice pairing in the booth (полноценные напарники в кабине!)
   if (!co) {
     const shouldHaveSecond = isMainMarquee ? true : isTopTier ? ((h % 100) < 75) : isLowerMatch ? ((h % 100) < 28) : ((h % 100) < 55);
     if (shouldHaveSecond) {
@@ -750,8 +732,8 @@ export function buildDisciplinaryProfile(ctx: any, isDerby: boolean, isRivalry: 
 }
 
 export interface RefereeControversyPlan {
-  targetErrors: number; // 0, 1, or 2 — calibrated to ~1-5 errors across an 8-match round (~0.35/match avg)
-  controversialAppeals: boolean; // heated borderline VAR/on-field disputes even when targetErrors=0
+  targetErrors: number;
+  controversialAppeals: boolean;
   note: string;
 }
 
@@ -789,7 +771,6 @@ export function buildRefereeControversyPlan(ctx: any, f?: any): RefereeControver
   const lowRatedRef = refRating > 0 && refRating < 7.15;
   const intenseMatch = !!(ctx?.isDerby || ctx?.isRivalry || ctx?.isFinal);
 
-  // Calibrated to average ~0.34-0.38 errors/match (~2.7-3.0 per 8-match round -> reliably 1-5 per round, never spam)
   let pTwo = 0.035;
   let pOne = 0.265;
   if (!supportsVar) {
@@ -903,7 +884,6 @@ export function inflectRuWord(word: string, casus: RuCase, opts?: { isFirst?: bo
     }
   }
 
-  // Adjectival surnames (-ский, -цкий, -ый, -ой like Круговой/Мостовой; keep short 1-syllable like Цой as regular -й)
   const isAdjectival =
     /(?:ск|цк)ий$|ый$/.test(low) ||
     (low.endsWith("ой") && w.length >= 6) ||
@@ -943,7 +923,6 @@ export function inflectRuWord(word: string, casus: RuCase, opts?: { isFirst?: bo
     return casus === "gen" ? `${st}и` : casus === "dat" ? `${st}е` : casus === "acc" ? `${st}ю` : `${st}ей`;
   }
 
-  // Consonant ending
   const isRusPossessiveSurname = !opts?.isFirst && w.length >= 4 && /(?:ов|ев|ёв|ин|ын)$/.test(low);
   const hushOrTs = /[жшчщц]$/.test(low);
   if (casus === "gen" || casus === "acc") return `${w}а`;
@@ -1305,10 +1284,6 @@ export function buildCommentatorPromptBlock(ctx: any, mode: "full" | "light" = "
   return lines.join("\n");
 }
 
-
-
-// ---------- Anti-Repetition & Bare-Outcome Enrichment Guard ----------
-
 const ACTION_SKELETON_TYPES = new Set([
   "pass",
   "dribble",
@@ -1346,7 +1321,6 @@ function stripNamesAndClubsForSkeleton(rawText: string, ctx: any, ev: any): stri
   if (ctx?.names) {
     for (const pid of ev?.pids || []) addName(ctx.names[pid]);
   }
-  // Also strip side club names if present
   for (const sKey of ["home", "away"] as const) {
     const cname = normTokenStr(ctx?.sides?.[sKey]?.name || "");
     if (cname.length >= 3) {
@@ -1418,7 +1392,6 @@ export function auditAiMatchRepetition(events: any[], prevEvents: any[], ctx: an
     skeletonCounts.set(sk, (skeletonCounts.get(sk) || 0) + 1);
   }
 
-  // Track severe repetitive pass->shot->outcome loops with identical actors and consecutive repeated openers
   const actionList = events.filter((e) => e && Number(e.min) >= 0);
   const tripletActorCounts = new Map<string, number>();
   let dupeSkeletonCount = 0;
@@ -1557,7 +1530,6 @@ export function diversifyMatchEvents(events: any[], prevEvents: any[], ctx: any)
     const p1 = String(ev.players?.[1] || (ev.pids?.[1] && ctx?.names?.[ev.pids[1]]) || "").trim();
     if (tp === "shot" && p0) lastShotShooter = p0;
 
-    // 1. Enrich bare 1-2 word outcome stubs (save / miss / post)
     if (isBarePlaceholderOutcome(tp, txt)) {
       if (tp === "save") {
         const gkName = p0 || "Голкипер";
@@ -1579,7 +1551,6 @@ export function diversifyMatchEvents(events: any[], prevEvents: any[], ctx: any)
       }
     }
 
-    // 2. Strip/diversify banned LLM clichés
     if (tp === "shot" && /получает\s+мяч\s+и\s+(?:сразу\s+же\s+)?бь[её]т/i.test(txt)) {
       const repl = SHOT_LEAD_REPLACEMENTS[(shotRepIdx++ + idx) % SHOT_LEAD_REPLACEMENTS.length];
       txt = txt.replace(/получает\s+мяч\s+и\s+(?:сразу\s+же\s+)?бь[её]т/i, repl);
@@ -1590,7 +1561,6 @@ export function diversifyMatchEvents(events: any[], prevEvents: any[], ctx: any)
       txt = SAVE_PHRASE_POOL[(savePoolIdx++ + idx) % SAVE_PHRASE_POOL.length](gkName, shooterGen);
     }
 
-    // 3. Break repetitive syntactic skeletons or consecutive identical openings
     if (ACTION_SKELETON_TYPES.has(tp) && !ev.disallowedGoal && !ev.varPause && txt.length >= 20) {
       const sk = `${tp}:${stripNamesAndClubsForSkeleton(txt, ctx, ev)}`;
       const op = normTokenStr(txt).replace(/[^а-яa-z0-9\s]/gi, " ").trim().split(/\s+/).slice(0, 2).join(" ");
@@ -1614,6 +1584,3 @@ export function diversifyMatchEvents(events: any[], prevEvents: any[], ctx: any)
     return ev;
   });
 }
-
-
-

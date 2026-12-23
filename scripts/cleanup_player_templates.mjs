@@ -1,19 +1,4 @@
 #!/usr/bin/env node
-/**
- * Безопасная очистка шаблонных и завышенных описаний игроков в PostgreSQL (Вариант 2).
- *
- * Особенности:
- * - По умолчанию работает в режиме DRY-RUN (ничего не меняет, только показывает отчёт и примеры).
- * - С флагом --apply создаёт бэкап-таблицу только изменяемых строк и обновляет всё одной транзакцией.
- * - НЕ добавляет рейтингов и НЕ трогает реальные индивидуальные досье звёзд.
- * - С дополнительным флагом --trim-long аккуратно подрезает сверхдлинные тексты (>360/260/320/280 симв.)
- *   (например, «простыни» по 3 000–4 600 символов у резервистов РПЛ), предварительно сохраняя оригинал в бэкапе.
- *
- * Использование:
- *   DATABASE_URL="postgresql://..." node scripts/cleanup_player_templates.mjs
- *   DATABASE_URL="postgresql://..." node scripts/cleanup_player_templates.mjs --apply
- *   DATABASE_URL="postgresql://..." node scripts/cleanup_player_templates.mjs --apply --trim-long
- */
 
 import pg from "pg";
 import { buildCleanupBackupTableName, buildCleanupPlan } from "./cleanup_player_templates_core.mjs";

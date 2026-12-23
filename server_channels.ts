@@ -67,7 +67,6 @@ function ensureSharpFontconfig() {
     process.env.FONTCONFIG_FILE = confPath;
     process.env.FONTCONFIG_PATH = os.tmpdir();
   } catch {
-    /* fallback to system fontconfig if available */
   }
 }
 
@@ -508,7 +507,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       if (db.settings.tgChannelLogs.length > 100) db.settings.tgChannelLogs.length = 100;
       ctx.save();
     } catch {
-      /* ignore */
     }
   }
 
@@ -600,7 +598,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
         return uri;
       }
     } catch {
-      /* fallback below */
     }
     const fb = await fallbackPng();
     logoDataCache.set(cacheKey, fb);
@@ -642,8 +639,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     return c || "rpl";
   }
 
-  /* ────────────── Сбор данных для графики и текстов ────────────── */
-
   function collectDailyItemsForComp(comp: string, dateStr: string): any[] {
     const db = ctx.getDb();
     const out: any[] = [];
@@ -651,7 +646,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
 
     if (comp === "national" || comp === "national_u21") {
       const targetTt: "main" | "u21" = comp === "national_u21" ? "u21" : "main";
-      // 1. Матчи из db.nationalTeam / db.nationalTeamU21
       {
         const tt = targetTt;
         const nt = ctx.ensureNationalTeam(tt);
@@ -691,7 +685,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
           });
         }
       }
-      // 2. Матчи из db.fixtures (с участием сборной)
       for (const f of db.fixtures || []) {
         if (!f || f.status === "cancelled") continue;
         if (String(f.friendlyPrivacy || "").toLowerCase() === "closed") continue;
@@ -773,7 +766,7 @@ export function createChannelsController(ctx: ChannelsServerContext) {
   function fixtureToPosterData(f: any): any {
     const db = ctx.getDb();
     if (!f) return null;
-    if (f.homeName && f.awayName) return f; // уже нормализовано
+    if (f.homeName && f.awayName) return f;
     const comp = normalizeFixtureCompKey(f);
     const hName = ctx.tn(f.home);
     const aName = ctx.tn(f.away);
@@ -804,8 +797,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       matchOfTheTourReason: mot?.isMatchOfTheTour ? mot.reason : "",
     };
   }
-
-  /* ────────────── SVG → PNG Бродкаст-генератор ────────────── */
 
   async function renderScheduleCardPng(comp: string, title: string, subtitle: string, items: any[]): Promise<{ buffer: Buffer; svg: string }> {
     const meta = COMP_META[comp] || COMP_META.rpl;
@@ -893,7 +884,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const meta = COMP_META[comp] || COMP_META.rpl;
     const starters: any[] = Array.isArray(awardData?.starters) ? awardData.starters : [];
 
-    // Группируем по линиям и сортируем слева направо для отрисовки на тактическом поле
     const effPos = (p: any) => String(p?.slotPos || p?.pos || "").trim().toUpperCase();
     const DEF_ORDER: Record<string, number> = { "ЛЗ": 0, "ЛФЗ": 0, "LB": 0, "ЦЗ": 1, "ЗАЩ": 1, "CB": 1, "DEF": 1, "ПЗ": 2, "ПФЗ": 2, "RB": 2 };
     const MID_ORDER: Record<string, number> = { "ЛП": 0, "LM": 0, "ОП": 1, "DM": 1, "ЦП": 2, "CM": 2, "MID": 2, "АП": 3, "AM": 3, "ПП": 4, "RM": 4 };
@@ -1335,7 +1325,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const meta = COMP_META.cup || COMP_META.rpl;
     const cupFx = ctx.seasonFx().filter((f: any) => String(f?.comp || "").toLowerCase() === "cup");
 
-    // Ранние отборочные раунды Пути регионов (до формирования сетки 1/8)
     if (focusStage === "regions_qual" && rLabel) {
       const roundFx = cupFx.filter((f: any) => ctx.roundLabel(f) === rLabel);
       const logos = new Map<string, string>();
@@ -1424,7 +1413,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const superFinalFx = cupFx.find((f: any) => f.cupStage === "superfinal" || f.cupPath === "superfinal");
     const superFinal = buildSingleLegSlot(superFinalFx, "Победитель Пути РПЛ", "Победитель Регионов");
 
-    // Preload all unique team logos in one pass
     const logos = new Map<string, string>();
     const allSlots = [...rplR16, ...rplQF, rplSF, ...regR16, ...regR16P2, ...regQF, ...regSF, regFin, superFinal];
     for (const sl of allSlots) {
@@ -1520,11 +1508,10 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       return `<path d="M${x1},${yA} H${mx} V${yB} H${x1} M${mx},${yMid} H${x2}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round"/>`;
     };
 
-    // Upper section: Путь РПЛ (y: 146..610)
-    const rplR16Y = [194, 298, 402, 506]; // h = 90 -> centers: 239, 343, 447, 551
-    const rplQFY = [246, 454]; // h = 90 -> centers: 291, 499
-    const rplSFY = 348; // h = 94 -> center: 395
-    const sfCardY = 337; // h = 116 -> center: 395
+    const rplR16Y = [194, 298, 402, 506];
+    const rplQFY = [246, 454];
+    const rplSFY = 348;
+    const sfCardY = 337;
 
     const colHead = (x: number, w: number, y: number, label: string, active: boolean) =>
       `<rect x="${x}" y="${y}" width="${w}" height="24" rx="6" fill="${active ? meta.primary : "#131d31"}" fill-opacity="${active ? 0.9 : 1}"/>` +
@@ -1535,41 +1522,32 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       colHead(344, 258, 162, "1/4 ФИНАЛА · 2 МАТЧА", focusStage === "rpl_playoff_qf"),
       colHead(640, 250, 162, "ФИНАЛ ПУТИ РПЛ", focusStage === "rpl_playoff_sf"),
       colHead(926, 226, 162, "СУПЕРФИНАЛ", focusStage === "superfinal"),
-      // Connectors
       connectorPair(306, 239, 343, 344, 291, focusStage === "rpl_playoff_r16" ? meta.primary : "#334155"),
       connectorPair(306, 447, 551, 344, 499, focusStage === "rpl_playoff_r16" ? meta.primary : "#334155"),
       connectorPair(602, 291, 499, 640, 395, focusStage === "rpl_playoff_qf" ? meta.primary : "#334155"),
       `<line x1="890" y1="395" x2="926" y2="395" stroke="${focusStage === "rpl_playoff_sf" || focusStage === "superfinal" ? "#facc15" : "#475569"}" stroke-width="2.2"/>`,
-      // R16 cards
       ...rplR16.map((sl, i) => renderTieCard(48, rplR16Y[i], 258, 90, sl, { highlight: focusStage === "rpl_playoff_r16" })),
-      // QF cards
       ...rplQF.map((sl, i) => renderTieCard(344, rplQFY[i], 258, 90, sl, { highlight: focusStage === "rpl_playoff_qf" })),
-      // RPL Final card
       renderTieCard(640, rplSFY, 250, 94, rplSF, { highlight: focusStage === "rpl_playoff_sf" }),
-      // Superfinal card
       renderTieCard(926, sfCardY, 226, 116, superFinal, { highlight: focusStage === "superfinal", goldBorder: true, badge: "ЛУЖНИКИ · МОСКВА" }),
     ].join("");
 
-    // Lower section: Путь регионов (y: 626..920)
-    const regY4 = [676, 738, 800, 862]; // h = 54 -> centers: 703, 765, 827, 889
-    const regQFY = [704, 828]; // h = 60 -> centers: 734, 858
-    const regSFY = [676, 740]; // h = 54 -> centers: 703, 767
-    const regFinY = 824; // h = 84 -> center: 866
+    const regY4 = [676, 738, 800, 862];
+    const regQFY = [704, 828];
+    const regSFY = [676, 740];
+    const regFinY = 824;
 
     const regMarkup = [
       colHead(48, 258, 646, "1/8 (ЭТАП 1 · НА ВЫЛЕТ)", focusStage === "regions_r16"),
       colHead(344, 258, 646, "1/8 (ЭТ. 2 · + ВЫБЫВШИЕ РПЛ)", focusStage === "regions_r16_p2"),
       colHead(640, 250, 646, "1/4 ФИНАЛА", focusStage === "regions_qf"),
       colHead(926, 226, 646, "1/2 И ФИНАЛ РЕГИОНОВ", focusStage === "regions_sf" || focusStage === "regions_final"),
-      // Connectors
       ...regY4.map((ry) => `<line x1="306" y1="${ry + 27}" x2="344" y2="${ry + 27}" stroke="#334155" stroke-width="1.6"/>`),
       connectorPair(602, 703, 765, 640, 734, "#334155"),
       connectorPair(602, 827, 889, 640, 858, "#334155"),
       `<path d="M890,734 H908 V703 H926 M890,858 H908 V767 H926" fill="none" stroke="#334155" stroke-width="1.8" stroke-linejoin="round"/>`,
       `<line x1="1039" y1="794" x2="1039" y2="824" stroke="#475569" stroke-width="1.6" stroke-dasharray="3,3"/>`,
-      // Dashed path from Regions Final up to Superfinal
       `<path d="M1152,866 H1168 V395 H1152" fill="none" stroke="#facc15" stroke-opacity="0.55" stroke-width="1.8" stroke-dasharray="5,4"/>`,
-      // Stage cards
       ...regR16.map((sl, i) => renderTieCard(48, regY4[i], 258, 54, sl, { compact: true, highlight: focusStage === "regions_r16" })),
       ...regR16P2.map((sl, i) => renderTieCard(344, regY4[i], 258, 54, sl, { compact: true, highlight: focusStage === "regions_r16_p2" })),
       ...regQF.map((sl, i) => renderTieCard(640, regQFY[i], 250, 60, sl, { compact: true, highlight: focusStage === "regions_qf" })),
@@ -1827,8 +1805,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     return { buffer, svg };
   }
 
-  /* ────────────── Построители HTML-постов и пакетов ────────────── */
-
   function buildScheduleHtmlText(comp: string, dateOrRoundTitle: string, items: any[]): string {
     const meta = COMP_META[comp] || COMP_META.rpl;
     const siteUrl = String(ctx.getDb()?.settings?.siteUrl || "").trim().replace(/\/+$/, "");
@@ -1970,8 +1946,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     return lines.join("\n").trim();
   }
 
-  /* ────────────── Отправка в Telegram ────────────── */
-
   async function sendTelegramPhotoDirect(token: string, chatId: string, photoBuffer: Buffer, captionHtml: string): Promise<{ ok: boolean; status: number; error?: string; blocked?: boolean; retryAfter?: number }> {
     const cleanCaption = captionHtml.length > 1000 ? captionHtml.slice(0, 995) + "…" : captionHtml;
     const sendAttempt = async (withHtml: boolean) => {
@@ -2066,7 +2040,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       const pr = await sendTelegramPhotoDirect(creds.token, creds.chatId, payload.photoBuffer, cap);
       if (pr.ok) {
         ok = true;
-        // Если полный текст длиннее лимита подписи Telegram (1000 символов) — досылаем продолжение текстом
         if (payload.text.length > 980) {
           await ctx.sendTelegramDirectMessage(creds.token, creds.chatId, payload.text, "HTML");
         }
@@ -2117,7 +2090,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
 
     const consider = (cid: ChannelId | null) => {
       if (!cid || targets.includes(cid)) return;
-      // Матчи и трансферы транслируются только в ТВ (не в РПЛ, ФНЛ, Кубок, Сборную или личный бот)
       if (onlyMatchTv && cid !== "matchtv") return;
       const cfg = specs[cid];
       if (!cfg || !cfg.enabled) return;
@@ -2126,7 +2098,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
         const creds = resolveChannelCredentials(cid);
         if (!creds.token || !creds.chatId) return;
       } else {
-        // Личный бот не рассылает минутные лайв-события и новости в ЛС
         if (ruleKey === "liveMatchEvents" || ruleKey === "transfersAndNews") return;
         const creds = resolveChannelCredentials("personal_bot");
         if (!creds.token) return;
@@ -2134,13 +2105,10 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       targets.push(cid);
     };
 
-    // 1. ТВ получает ВСЁ
     consider("matchtv");
-    // 2. Матчи и трансферы не рассылаются в профильные каналы РПЛ, ФНЛ, Кубка и Сборной
     if (!onlyMatchTv) {
       consider(mapCompetitionToChannel(comp));
       for (const ec of extraComps) consider(mapCompetitionToChannel(ec));
-      // 3. Личный бот (если включено правило)
       consider("personal_bot");
     }
     return targets;
@@ -2155,7 +2123,7 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const ruleKey: ChannelRuleKey = opts?.ruleKey || "liveMatchEvents";
     const channels = resolveAutoChannels(comp, ruleKey, opts?.extraComps || [], opts);
     for (const channelId of channels) {
-      if (channelId === "personal_bot") continue; // для массовой рассылки в бот используем явные триггеры (00:01 / сборная / посты)
+      if (channelId === "personal_bot") continue;
       for (const part of ctx.splitTgText(text)) {
         if (dispatchQueue.length >= 2500) dispatchQueue.shift();
         dispatchQueue.push({ channelId, comp: comp || "all", kind: opts?.kind || ruleKey, text: part, tries: 0 });
@@ -2240,8 +2208,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     }
   }
 
-  /* ────────────── Построитель пакетов (для Превью и Публикации) ────────────── */
-
   async function buildPackage(params: {
     kind: ChannelPublishKind;
     comp: string;
@@ -2274,7 +2240,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
           .map(fixtureToPosterData);
         title = `РАСПИСАНИЕ · ${params.round}`;
       } else if (!items.length && comp !== "national" && comp !== "national_u21") {
-        // Для превью покажем ближайший тур, если сегодня матчей нет
         const upcoming = ctx.seasonFx()
           .filter((f) => String(f.friendlyPrivacy || "").toLowerCase() !== "closed" && normalizeFixtureCompKey(f) === comp && f.status !== "done")
           .sort((a, b) => String(a.realDate || a.date || "").localeCompare(String(b.realDate || b.date || "")));
@@ -2389,7 +2354,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       };
     }
 
-    // national_extended | national_final
     const teamType: "main" | "u21" = (params.teamType === "u21" || (params.teamType !== "main" && comp === "national_u21")) ? "u21" : "main";
     const nt = ctx.ensureNationalTeam(teamType);
     const enriched = ctx.enrichNationalBreak(nt.current, teamType);
@@ -2410,8 +2374,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     };
   }
 
-  /* ────────────── Автоматизация: 00:01 МСК, Итоги тура/месяца, Сборная ────────────── */
-
   async function dispatchMidnightForComp(comp: string, dateStr: string, force = false): Promise<{ comp: string; matches: number; sentSchedule: boolean; sentPosters: number }> {
     const db = ctx.getDb();
     db.settings ||= {};
@@ -2430,7 +2392,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     let sentSchedule = false;
     let sentPosters = 0;
 
-    // 1. Расписание тура / игрового дня
     try {
       const schedTitle = `РАСПИСАНИЕ НА ${ctx.ruDateStr(dateStr)}`;
       const schedPkg = await renderScheduleCardPng(comp, schedTitle, COMP_META[comp]?.short || comp, items);
@@ -2453,7 +2414,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const db = ctx.getDb();
     if (!db?.settings) return;
     const { dateStr, hour, minute } = ctx.nowMskParts();
-    // 00:01 МСК или догон внутри текущих суток (если сервер перезапустился после 00:01)
     if (hour === 0 && minute < 1) return;
 
     midnightTickLock = true;
@@ -2545,7 +2505,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const alreadyTeam = !force && Boolean(state.teamRoundAt);
     const alreadyStandings = !force && Boolean(state.standingsAt);
 
-    // 1. Сборная тура (PNG + HTML)
     if (alreadyTeam) {
       teamRoundSkipped = true;
     } else {
@@ -2618,7 +2577,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       }
     }
 
-    // 2. Турнирная таблица сразу после тура
     if (alreadyStandings) {
       standingsSkipped = true;
     } else {
@@ -2785,7 +2743,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
         });
       }
 
-      // 3. Проверка: завершился ли месяц в этом турнире? -> Сборная месяца
       const ym = String(finishedFixture.date || "").slice(0, 7);
       if (/^\d{4}-\d{2}$/.test(ym)) {
         const monthAllFx = (db.fixtures || []).filter(
@@ -2878,7 +2835,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
       if (!opts?.onlyPersonalBot) {
         const routed = resolveAutoChannels(ntComp, st === "final" ? "nationalFinal" : "nationalExtended");
         for (const cid of routed) targetIds.add(cid);
-        // Гарантируем отправку в профильный канал сборной (Основная / Россия U21) и ТВ при ручной публикации со страницы сборной, если канал настроен
         for (const must of [ntChan, "matchtv"] as ChannelId[]) {
           const creds = resolveChannelCredentials(must);
           if (creds.token && creds.chatId && getChannelSpecs()[must]?.enabled) targetIds.add(must);
@@ -2914,8 +2870,6 @@ export function createChannelsController(ctx: ChannelsServerContext) {
     const errMsg = results.find((r) => !r.ok)?.error;
     return { ok: anyOk, error: anyOk ? undefined : (errMsg || "Не удалось опубликовать"), results, botSent };
   }
-
-  /* ────────────── Маршруты Admin API ────────────── */
 
   function registerRoutes(app: Express) {
     app.get("/api/admin/channels", ctx.admin, (_req, res) => {

@@ -196,7 +196,6 @@ describe("pre-match Telegram DM alerts", () => {
       realDate: "2026-08-15",
       realTime: "19:00",
     });
-    // Home club Zenit already submitted its lineup
     h.db.lineups["fx_1:zenit"] = { starters: ["zp_1"] };
 
     const res = h.runScan();
@@ -244,7 +243,6 @@ describe("pre-match Telegram DM alerts", () => {
     const res = h.runScan();
     assert.equal(res.alertsQueued, 1);
     assert.match(h.sentMessages[0].text, /Дорожная накладка по выезду/);
-    // Verifies HTML escaping for dynamic incident title
     assert.match(h.sentMessages[0].text, /&lt;Шереметьево &amp; Пулково&gt;/);
     assert.doesNotMatch(h.sentMessages[0].text, /<Шереметьево/);
   });
@@ -316,7 +314,7 @@ describe("pre-match Telegram DM alerts", () => {
 
   it("respects lead hours window (2h vs 3h), deduplicates repeated ticks, and re-alerts if rescheduled", () => {
     const h = createHarness({
-      nowMs: new Date("2026-08-15T16:15:00+03:00").getTime(), // 2h 45m before 19:00
+      nowMs: new Date("2026-08-15T16:15:00+03:00").getTime(),
       leadHours: 2,
     });
     h.db.fixtures.push({
@@ -331,17 +329,13 @@ describe("pre-match Telegram DM alerts", () => {
     });
     h.db.lineups["fx_win:zenit"] = { starters: ["zp_1"] };
 
-    // 2h 45m away with leadHours=2 -> not yet
     assert.equal(h.runScan().alertsQueued, 0);
 
-    // At 17:10 MSK (1h 50m away) -> triggers once
     const t1710 = new Date("2026-08-15T17:10:00+03:00").getTime();
     assert.equal(h.runScan(t1710).alertsQueued, 1);
 
-    // Repeated tick 45 minutes later -> deduplicated
     assert.equal(h.runScan(t1710 + PREMATCH_ALERT_CHECK_INTERVAL_MS).alertsQueued, 0);
 
-    // Match rescheduled to 22:00 MSK; scan at 20:15 MSK (1h 45m away) -> alerts for new kickoff!
     h.db.fixtures[0].realTime = "22:00";
     const t2015 = new Date("2026-08-15T20:15:00+03:00").getTime();
     assert.equal(h.runScan(t2015).alertsQueued, 1);
@@ -376,7 +370,6 @@ describe("pre-match Telegram DM alerts", () => {
     h.db.lineups["fx_bot:zenit"] = { starters: ["zp_1"] };
     assert.equal(h.runScan().alertsQueued, 0);
 
-    // Unlinked club doesn't get marked sent until TG is linked
     delete h.db.telegramClubLinks.tg_1001;
     h.db.fixtures.push({
       id: "fx_link_later",
@@ -392,7 +385,6 @@ describe("pre-match Telegram DM alerts", () => {
     assert.equal(h.runScan().alertsQueued, 0);
     assert.equal(h.db.preMatchTgAlerts["fx_link_later:spartak"], undefined);
 
-    // Owner links Telegram 20 mins later -> next tick delivers the alert
     h.db.telegramClubLinks.tg_1001 = "spartak";
     assert.equal(h.runScan(h.baseNowMs + 20 * 60_000).alertsQueued, 1);
   });
@@ -422,7 +414,6 @@ describe("pre-match Telegram DM alerts", () => {
     assert.match(h.sentMessages[0].text, /Не укомплектован обязательный тренерский штаб/);
     assert.match(h.sentMessages[0].text, /назначьте недостающих специалистов в разделе «Штаб».*иначе будет тех\. поражение/);
 
-    // Non-TP friendly fixture should remind without claiming 0:3 tech defeat
     const friendlyFx = {
       id: "fx_fr",
       comp: "friendly_match",

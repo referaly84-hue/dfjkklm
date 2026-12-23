@@ -531,12 +531,10 @@ export function processMatchFinesAndFairPlay(ctx: FinesFairPlayContext, f: any, 
       if (ev.type === "red") rc++;
     }
 
-    // Check st fallback if events didn't encode cards
     const stCards = extractFixtureSideCards(f, side, tid);
     if (yc === 0 && stCards.yc > 0) yc = stCards.yc;
     if (rc === 0 && stCards.rc > 0) rc = stCards.rc;
 
-    // 1. Mass team indiscipline (strict РФС protocol threshold: 6+ YC, 2+ RC, or 5+ YC with RC)
     if (yc >= 6 || rc >= 2 || (yc >= 5 && rc >= 1)) {
       issueClubFine(ctx, {
         teamId: tid,
@@ -552,7 +550,6 @@ export function processMatchFinesAndFairPlay(ctx: FinesFairPlayContext, f: any, 
       });
     }
 
-    // 2. Coach / staff expulsion or serious touchline misconduct
     const combinedStaffTxt = staffTexts.join(" ");
     const seriousStaffMisconduct =
       staffRc > 0 ||
@@ -576,7 +573,6 @@ export function processMatchFinesAndFairPlay(ctx: FinesFairPlayContext, f: any, 
       });
     }
 
-    // 3. Supporter incidents: explicit match events OR rare high-stakes incidents in important/principled games only
     if (explicitBehavior) {
       issueClubFine(ctx, {
         teamId: tid,
@@ -604,7 +600,6 @@ export function processMatchFinesAndFairPlay(ctx: FinesFairPlayContext, f: any, 
         notifyTg: true,
       });
     } else if (stakes.isImportantOrPrincipled) {
-      // Lower/amateur comps only trigger stadium fines if it is a heated derby/final
       const allowInLeague = sf >= 1 || ((stakes.isDerby || stakes.isFinal) && stakes.isHeatedMatch);
       if (allowInLeague) {
         const awayLog = db.awayLogistics?.[`${f.id}:${tid}`];
@@ -735,7 +730,6 @@ export function computeFairPlayStandings(ctx: FinesFairPlayContext, compFilter?:
     const fs = fineMap[t.id] || { count: 0, totalAmount: 0, fpPenalty: 0, fanCount: 0 };
     const manualDelta = adjMap[t.id] || 0;
 
-    // Fair Play rating (base 100, +1.5 per clean match, -1 per YC, -4 per RC, minus KDK penalties)
     const rawScore = 100 + ms.cleanMatches * 1.5 - ms.yc * 1.0 - ms.rc * 4.0 - fs.fpPenalty + manualDelta;
     const fairPlayScore = +Math.max(0, Math.min(130, rawScore)).toFixed(1);
 

@@ -1,5 +1,3 @@
-// Club management page (pgClub)
-// Extracted from src/app_client.js and migrated to TypeScript.
 import { clearEl, setHtml } from "./safe_dom.ts";
 import {
   renderClubDramaTab,

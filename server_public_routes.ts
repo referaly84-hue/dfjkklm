@@ -1,5 +1,3 @@
-// Public HTTP API routes (/api/state, /api/table, /api/match, /api/live, /api/leaders, /api/player, /api/stadiums, /api/coaches, /api/awards, etc.)
-// Extracted from server.ts (30 top-level statements).
 import type { Express } from "express";
 import { checkInterviewAdAllowed, getInterviewCooldownSummary, getPlayerTalkCooldownSummary, isVerifiedMgramProof, recordInterviewAdCooldown, resolveActor, verifyAndConsumeAdProof } from "./server_ads_predictions.ts";
 import { computeExpectedPointsPair, computeGoalkeeperCompMetrics, extractMatchPenaltyAttempts } from "./server_advanced_stats.ts";
@@ -52,7 +50,6 @@ function sendCachedJson(req: any, res: any, entry: CachedJsonEntry) {
 }
 
 export function registerPublicRoutesModule(app: Express, __srvCtx: any) {
-
 
 let _stateLiveMemo: { key: string; at: number; items: any[] } | null = null;
 let _stateFullMemo: { key: string; at: number; data: Record<string, any> } | null = null;
@@ -150,7 +147,7 @@ __srvCtx.app.get("/api/state", (req: any, res: any) => {
     }));
   const fullData = {
     seasons: __srvCtx.getAvailableSeasons(),
-    realStartDate: __srvCtx.db.settings.realStartDate || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10),
+    realStartDate: __srvCtx.db.settings.realStartDate || ( new Date()).toISOString().slice(0, 10),
     campsTabEnabled: !!__srvCtx.db.settings?.campsTabEnabled,
     wrappedConfig: getWrappedConfig(__srvCtx.db),
     legionLimit: __srvCtx.getRplLegionLimit(season),
@@ -205,7 +202,7 @@ __srvCtx.app.get("/api/weather/cities", (req: any, res: any) => {
 
 __srvCtx.app.get("/api/weather/city/:cityName", async (req: any, res: any) => {
   const cityName = req.params.cityName;
-  const dateStr = String(req.query.date || (/* @__PURE__ */ new Date()).toISOString().slice(0, 10));
+  const dateStr = String(req.query.date || ( new Date()).toISOString().slice(0, 10));
   const timeStr = String(req.query.time || "17:00");
   try {
     const w = await __srvCtx.fetchRealMatchWeather(cityName, dateStr, timeStr);
@@ -706,7 +703,6 @@ __srvCtx.app.post("/api/match/:id/interview", async (req: any, res: any) => {
     return __srvCtx.fail(res, "ИИ сейчас недоступен: не настроен API-ключ нейросети. Обратитесь к администратору.", 503);
   }
 
-  // 1. Проверка 2-минутного перерыва (только для Adsgram) и списание просмотренной рекламы Adsgram / MGRAM
   const isMgramIv = isVerifiedMgramProof(req.body?.adProof, "interview_ask", actor.actorKey, req.me?.role);
   if (!isMgramIv) {
     const ivCdCheck = checkInterviewAdAllowed(__srvCtx.db, actor.actorKey);
@@ -723,7 +719,6 @@ __srvCtx.app.post("/api/match/:id/interview", async (req: any, res: any) => {
   }
   __srvCtx.save("adCooldowns");
 
-  // 2. И только после просмотра рекламы — проверка корректности вопроса
   const qCheck = __srvCtx.validateInterviewQuestion(req.body?.question);
   if (!qCheck.ok) {
     return __srvCtx.fail(res, qCheck.error, 400);
@@ -794,7 +789,7 @@ ${prevHistoryLines ? `\nУЖЕ ЗАДАННЫЕ ВОПРОСЫ И ТВОИ ОТ�
   }
   const nextCount = usedBefore + 1;
   const items = Array.isArray(usageRec.items) ? [...usageRec.items] : [];
-  items.unshift({ question, answer, player: motm.name, at: (/* @__PURE__ */ new Date()).toISOString() });
+  items.unshift({ question, answer, player: motm.name, at: ( new Date()).toISOString() });
   __srvCtx.db.interviewUsage[f.id][actor.actorKey] = { count: nextCount, items: items.slice(0, INTERVIEW_Q_LIMIT) };
   __srvCtx.save("interviewUsage");
   const ivCdAfter = getInterviewCooldownSummary(__srvCtx.db, actor.actorKey);
@@ -1167,7 +1162,7 @@ __srvCtx.app.get("/api/live/:id", async (req: any, res: any) => {
   const m = f && (f.status === "live" || f.status === "done") ? await __srvCtx.ensureMatch(matchId) : null;
   if (closed || res.writableEnded || res.destroyed) return;
 
-  const l = __srvCtx.live[matchId] ||= { clients: /* @__PURE__ */ new Set() };
+  const l = __srvCtx.live[matchId] ||= { clients:  new Set() };
   l.clients.add(res);
 
   if (f && m && Array.isArray(m.events) && (f.status === "live" || f.status === "done")) {
@@ -1261,12 +1256,11 @@ __srvCtx.app.get("/api/leaders", async (req: any, res: any) => {
     };
   });
 
-  // --- Team Average Age & Legionnaires (Overall + By Round + Current Roster) ---
   const compDoneFxSorted = [...compDoneFx].sort(
     (a, b) => (Number(a.round) || 0) - (Number(b.round) || 0) || String(a.date || "").localeCompare(String(b.date || "")) || String(a.time || "").localeCompare(String(b.time || ""))
   );
   const compRounds: string[] = [];
-  const seenRounds = /* @__PURE__ */ new Set<string>();
+  const seenRounds =  new Set<string>();
   const makeRoundAcc = (round: string) => ({
     round,
     matches: 0,
@@ -1303,7 +1297,7 @@ __srvCtx.app.get("/api/leaders", async (req: any, res: any) => {
     legionMin: 0,
     legionPlayedSum: 0,
     legionStartersSum: 0,
-    legionPids: /* @__PURE__ */ new Set<string>(),
+    legionPids:  new Set<string>(),
     legionGoals: 0,
     legionAssists: 0,
     teamGoals: 0,
@@ -1529,7 +1523,7 @@ __srvCtx.app.get("/api/leaders", async (req: any, res: any) => {
   });
   const teamAgeByTid = new Map<string, any>(teamAgeTeams.map((row: any) => [row.tid, row]));
 
-  const existingTeams = /* @__PURE__ */ new Set<string>();
+  const existingTeams =  new Set<string>();
   const T = Object.values(A.T).filter((x: any) => x.comp === comp).map((x: any) => {
     existingTeams.add(String(x.tid));
     const ta = teamAgeByTid.get(String(x.tid));

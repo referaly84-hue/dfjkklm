@@ -1,9 +1,3 @@
-/**
- * Общая чистая логика нормализации тренерского штаба (staff) и судейского корпуса (referees, assistants).
- * Используется и в CLI-скрипте scripts/cleanup_staff_officials.mjs,
- * и в серверном коде / админском API POST /api/admin/database/cleanup-staff-officials.
- */
-
 export const LEAGUE_DEFAULT_COACH_REP = {
   rpl: 72,
   national: 78,
@@ -65,11 +59,7 @@ export function leagueDefaultCoachReputation(comp) {
   return 62;
 }
 
-/**
- * @param {unknown} raw
- * @param {number | string} [compOrFallback=65]
- * @returns {number}
- */
+/** @param {any} raw @param {string|number} [compOrFallback] */
 export function normalizeCoachReputation(raw, compOrFallback = 65) {
   const fallbackNum =
     typeof compOrFallback === "number" && Number.isFinite(compOrFallback) && compOrFallback > 0
@@ -255,7 +245,6 @@ export function buildStaffOfficialsCleanupPlan({
     }
   };
 
-  // 1. staff (head coaches: reputation + style)
   const headByTeamId = new Map();
   let maxStaffPos = -1;
   for (let i = 0; i < staff.length; i++) {
@@ -326,7 +315,6 @@ export function buildStaffOfficialsCleanupPlan({
     }
   }
 
-  // 2. staff:missing_head (teams without a head coach)
   if (activeReasons.has("staff:missing_head")) {
     const existingStaffIds = new Set(staff.map((row) => (row?.data ? row.data.id : row?.id)).filter(Boolean));
     for (const row of teams) {
@@ -398,7 +386,6 @@ export function buildStaffOfficialsCleanupPlan({
     }
   }
 
-  // 3. referees
   for (let i = 0; i < referees.length; i++) {
     const row = referees[i];
     const r = row?.data ? row.data : row;
@@ -441,7 +428,6 @@ export function buildStaffOfficialsCleanupPlan({
     }
   }
 
-  // 4. assistants
   for (let i = 0; i < assistants.length; i++) {
     const row = assistants[i];
     const a = row?.data ? row.data : row;

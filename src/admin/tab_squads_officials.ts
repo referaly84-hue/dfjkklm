@@ -217,7 +217,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       });
     };
 
-    // портреты многим сразу: фоновая задача с прогрессом
     let porTimer: any = null;
     const porShow = (s: any) => {
       const el = __cliCtx.$('#por_status'); if (!el || !isAlive()) return clearInterval(porTimer);
@@ -256,7 +255,7 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
     };
     const btnPorStop = __cliCtx.$('#btn_por_stop');
     if (btnPorStop) btnPorStop.onclick = async () => { await __cliCtx.api('/admin/players/portraits-stop', {}); __cliCtx.toast('Останавливаю после текущей пачки…'); };
-    porPoll(); // если задача уже идёт — подхватить прогресс
+    porPoll(); 
 
     const btnClearAllPl = __cliCtx.$('#btn_clear_all_players');
     if (btnClearAllPl) btnClearAllPl.onclick = async () => {
@@ -2147,7 +2146,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
         </table>
       </div>`);
 
-    // Обработчики фильтров
     ab.querySelectorAll('[data-stf-role]').forEach((b: any) => b.onclick = () => {
       window._stfRole = b.dataset.stfRole;
       re();
@@ -2178,7 +2176,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       };
     }
 
-    // Добавление специалиста (ИИ)
     const stfBtnAi = ab.querySelector('#stf_btn_ai') || __cliCtx.$('#stf_btn_ai');
     if (stfBtnAi) {
       stfBtnAi.onclick = async () => {
@@ -2199,7 +2196,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       };
     }
 
-    // Добавление специалиста (Вручную)
     const stfBtnMan = ab.querySelector('#stf_btn_man') || __cliCtx.$('#stf_btn_man');
     if (stfBtnMan) {
       stfBtnMan.onclick = async () => {
@@ -2215,7 +2211,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       };
     }
 
-    // Портрет ИИ: одному и всем ожидающим
     ab.querySelectorAll('[data-stf-portrait]').forEach((b: any) => b.onclick = async () => {
       const oldTxt = b.textContent;
       b.disabled = true;
@@ -2230,7 +2225,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       if (r) { __cliCtx.toast(`Портретов готово: ${r.updated}${r.notFound ? `, не найдено в ИИ: ${r.notFound}` : ''}${r.failed ? `, не вышло: ${r.failed}` : ''}${r.left ? `, осталось: ${r.left} (нажмите ещё раз)` : ''}`); re(); } else ev.target.disabled = false;
     });
 
-    // Одобрение / отклонение заявок на смену главного тренера
     ab.querySelectorAll('[data-creq]').forEach((box: any) => {
       const requestId = box.dataset.creq;
       const send = (action: any) => async () => {
@@ -2242,7 +2236,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       box.querySelector('.creq-no').onclick = send('reject');
     });
 
-    // Быстрое назначение клуба
     ab.querySelectorAll('[data-ch-save]').forEach((b: any) => b.onclick = async () => {
       const cid = b.dataset.chSave;
       const sel = ab.querySelector(`.ch_tm[data-cid="${cid}"]`);
@@ -2250,7 +2243,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       re();
     });
 
-    // Редактирование специалиста
     ab.querySelectorAll('[data-stf-edit]').forEach((b: any) => b.onclick = () => {
       const s = allStaff.find((x: any) => x.id === b.dataset.stfEdit);
       if (!s) return;
@@ -2317,7 +2309,6 @@ export async function renderAdminSquadsOfficialsTab(rt: AdminTabRuntime): Promis
       });
     });
 
-    // Удаление специалиста
     ab.querySelectorAll('[data-stf-del]').forEach((b: any) => b.onclick = async () => {
       const s = allStaff.find((x: any) => x.id === b.dataset.stfDel);
       if (!s) return;

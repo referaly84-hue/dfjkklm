@@ -1,6 +1,3 @@
-// Allowlisted HTTPS fetcher, Wikimedia stadium photos, Transfermarkt HTML parsing, dedup & Cyrillic transliteration
-// Extracted from server.ts (37 top-level statements).
-
 import { getClubFanRatingSummary } from "./server_stadium_activities.ts";
 import path3 from "path";
 
@@ -402,16 +399,13 @@ function stripTagsText(html: string): string {
 }
 
 const TM_MONTH_MAP: Record<string, number> = {
-  // Russian (genitive, nominative, short)
   "янв": 1, "январ": 1, "фев": 2, "феврал": 2, "мар": 3, "март": 3, "апр": 4, "апрел": 4,
   "май": 5, "мая": 5, "мае": 5, "июн": 6, "июня": 6, "июне": 6, "июл": 7, "июля": 7, "июле": 7,
   "авг": 8, "август": 8, "сен": 9, "сент": 9, "сентябр": 9, "окт": 10, "октябр": 10,
   "ноя": 11, "нояб": 11, "ноябр": 11, "дек": 12, "декабр": 12,
-  // English
   "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3, "apr": 4, "april": 4,
   "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7, "aug": 8, "august": 8,
   "sep": 9, "sept": 9, "september": 9, "oct": 10, "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
-  // German
   "januar": 1, "jänner": 1, "februar": 2, "märz": 3, "maerz": 3, "mrz": 3, "juni": 6, "juli": 7,
   "okt": 10, "oktober": 10, "dez": 12, "dezember": 12
 };
@@ -454,7 +448,6 @@ function normalizeBirthDateStr(raw: string): string {
     const out = fmtIsoYmd(Number(dmY[3]), Number(dmY[2]), Number(dmY[1]));
     if (out) return out;
   }
-  // Named month: "11 июня 1997 г.", "11 июн. 1997", "11. Juni 1997", "11 Jun 1997"
   const dMonY = s.match(/\b(\d{1,2})\.?\s+([A-Za-zА-Яа-яЁёäöüÄÖÜß]+)\.?\s*,?\s*(\d{4})(?:\s*г\.?)?/i);
   if (dMonY) {
     const mon = resolveTmMonth(dMonY[2]);
@@ -463,7 +456,6 @@ function normalizeBirthDateStr(raw: string): string {
       if (out) return out;
     }
   }
-  // Named month: "Jun 11, 1997", "June 11, 1997", "июня 11, 1997"
   const monDY = s.match(/\b([A-Za-zА-Яа-яЁёäöüÄÖÜß]+)\.?\s+(\d{1,2})\s*,?\s*(\d{4})\b/i);
   if (monDY) {
     const mon = resolveTmMonth(monDY[1]);
@@ -472,7 +464,6 @@ function normalizeBirthDateStr(raw: string): string {
       if (out) return out;
     }
   }
-  // 2-digit year: "11.06.97" or "11/06/97"
   const dmShortY = s.match(/\b(\d{1,2})[./](\d{1,2})[./](\d{2})\b(?!\s*(?:млн|тыс|€|\$))/i);
   if (dmShortY) {
     const yy = Number(dmShortY[3]);
@@ -494,7 +485,6 @@ function cleanTmPlayerName(raw: string): string {
     .replace(/\s+/g, " ")
     .trim();
   if (!s) return "";
-  // Collapse exact full-string duplicate: "Унаи Симон Унаи Симон" -> "Унаи Симон"
   const words = s.split(" ").filter(Boolean);
   if (words.length >= 2 && words.length % 2 === 0) {
     const half = words.length / 2;
@@ -503,7 +493,6 @@ function cleanTmPlayerName(raw: string): string {
     if (__srvCtx.norm(left) === __srvCtx.norm(right)) {
       s = left;
     } else {
-      // Collapse full name + abbreviated mobile duplicate ("Унаи Симон У. Симон" or "У. Симон Унаи Симон")
       const lWords = left.split(" ");
       const rWords = right.split(" ");
       if (lWords.length >= 2 && rWords.length >= 2 && __srvCtx.norm(lWords[lWords.length - 1]) === __srvCtx.norm(rWords[rWords.length - 1])) {
@@ -517,7 +506,6 @@ function cleanTmPlayerName(raw: string): string {
       }
     }
   }
-  // Collapse consecutive identical words ("Дани Дани Карвахаль" -> "Дани Карвахаль")
   const dedupWords: string[] = [];
   for (const w of s.split(" ").filter(Boolean)) {
     if (!dedupWords.length || __srvCtx.norm(dedupWords[dedupWords.length - 1]) !== __srvCtx.norm(w)) {
@@ -618,7 +606,6 @@ function dedupTmPlayers<T extends {
     const cur = out[idx];
     const curInfo = tmInitialSurnameInfo(cur.name);
     const incInfo = tmInitialSurnameInfo(inc.name);
-    // Prefer non-abbreviated / longer cleaner name
     if ((curInfo?.isAbbrev && !incInfo?.isAbbrev) || (!incInfo?.isAbbrev && inc.name.length > cur.name.length && __srvCtx.norm(inc.name) !== __srvCtx.norm(cur.name))) {
       cur.name = inc.name;
     }
@@ -653,7 +640,6 @@ function dedupTmPlayers<T extends {
       const cands = bornLastMap.get(`${born}|${lastTok}`) || [];
       hitIdx = cands.find((ci) => tmFirstNamesCompatible(cleanName, out[ci].name, lastTok));
     }
-    // Check unambiguous initial+surname duplicate (e.g. "У. Симон" vs "Унаи Симон")
     if (hitIdx === undefined) {
       const info = tmInitialSurnameInfo(cleanName);
       if (info && info.surname.length >= 3) {
@@ -749,7 +735,6 @@ function extractTopLevelTableRows(tableHtml: string): string[] {
     } else if (tag.startsWith("</table")) {
       tableDepth = Math.max(0, tableDepth - 1);
     } else if (tag.startsWith("<tr")) {
-      // Top-level rows inside the outer <table> (tableDepth === 1)
       if (tableDepth <= 1 && trStart === -1) {
         trStart = m.index;
         trTableDepth = tableDepth;
@@ -935,7 +920,6 @@ function foldDiacriticsForLookup(s: string): string {
 function transliterateLatinNameToRu(raw: string): string {
   const input = String(raw || "").trim();
   if (!input || !/[a-zA-Z\u00C0-\u024F]/.test(input)) return input;
-  // Preserve Cyrillic words if mixed, transliterate only Latin segments
   return input.split(/(\s+|-)/).map((part) => {
     if (!part || /^[\s-]+$/.test(part) || !/[a-zA-Z\u00C0-\u024F]/.test(part)) return part;
     const isUpperFirst = /^[A-Z\u00C0-\u024F]/.test(part);
@@ -1002,7 +986,6 @@ function normalizeTmCountry(raw: string): string {
   let s = decodeHtmlEntities(String(raw || "")).replace(/\u00A0/g, " ").trim();
   if (!s) return "";
   if (/^(?:\?|-|—|–|n\/a|none|unknown|неизв\w*|европа|europe|мир|world)$/i.test(s)) return "";
-  // Take primary citizenship if multiple ("Испания / Бразилия", "Испания, Бразилия")
   if (/[\/,;|\n]/.test(s)) {
     const first = s.split(/[\/,;|\n]/)[0].trim();
     if (first) s = first;

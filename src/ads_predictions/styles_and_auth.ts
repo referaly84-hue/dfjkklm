@@ -1,5 +1,3 @@
-/* Adsgram monetization, Sponsors + RFS Bonus, Friendly Ad Gates, Telegram Leaderboard Identity, Multi-Market Matchday Predictions League, and National Team Proposals */
-
 export interface AppBridge {
   api: (path: string, body?: any) => Promise<any>;
   act: (fn: () => Promise<any>, okMsg?: string | ((d: any) => string)) => Promise<any>;

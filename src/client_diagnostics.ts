@@ -1,5 +1,3 @@
-// Вкладка «Автотесты» в админке: запуск юнит- и дымовых проверок API прямо из интерфейса.
-
 import { setHtml } from "./safe_dom.ts";
 interface DiagnosticsBridge {
   api: (path: string, body?: any) => Promise<any>;
@@ -143,7 +141,6 @@ export async function renderAdminDiagnosticsTab(
         if (suiteId === 'all' || !lastDiagnosticsReport) {
           lastDiagnosticsReport = res;
         } else {
-          // Обновляем только запущенный набор в общем отчёте
           const merged = new Map<string, any>();
           for (const s of lastDiagnosticsReport.suites || []) merged.set(s.id, s);
           for (const s of res.suites || []) merged.set(s.id, s);

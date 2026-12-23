@@ -858,7 +858,6 @@ export function createStabilityController(ctx: StabilityContext) {
     }
   }
 
-  // ─── Автобэкапы и восстановление базы ────────────────────────────────────────
   function buildSnapshotPayload(opts: {
     id: string;
     createdAt: number;
@@ -1162,7 +1161,6 @@ export function createStabilityController(ctx: StabilityContext) {
       throw new Error("В бэкапе отсутствуют базовые таблицы teams/fixtures");
     }
 
-    // Создаём страховочный снимок перед откатом
     const currentDb = ctx.getDb();
     if (currentDb && !currentDb._wipedEmpty) {
       await createBackup({
@@ -1214,7 +1212,6 @@ export function createStabilityController(ctx: StabilityContext) {
     if (ctx.getPgActive()) {
       let matchesForPg = matchesMap;
       if (!matchesForPg.size) {
-        // Сохраняем текущие матчи из PostgreSQL, если снимок лёгкий (без матчей)
         try {
           const rM = await ctx.pgQuery(`SELECT id, data FROM matches`);
           if (Array.isArray(rM?.rows)) {
@@ -1279,9 +1276,7 @@ export function createStabilityController(ctx: StabilityContext) {
     return { open, critical };
   }
 
-  // ─── Express Routes ───────────────────────────────────────────────────────────
   function registerRoutes(app: Express) {
-    // Лёгкий публичный health-check для внешнего мониторинга доступности (UptimeRobot, Better Stack и др.)
     app.get("/api/health", (_req: Request, res: Response) => {
       res.setHeader("Cache-Control", "no-store");
       const db = ctx.getDb();
@@ -1298,7 +1293,6 @@ export function createStabilityController(ctx: StabilityContext) {
       });
     });
 
-    // Приём ошибок и зависаний с фронта (в том числе sendBeacon text/plain)
     app.post("/api/client-error", (req: any, res: Response) => {
       try {
         const ip = String(req.ip || req.headers["x-forwarded-for"] || "unknown").split(",")[0].trim();
@@ -1337,7 +1331,6 @@ export function createStabilityController(ctx: StabilityContext) {
         const page = redactSensitiveText(body.page || body.hash || "", 80);
         const ms = Number.isFinite(Number(body.ms)) ? Math.max(0, Math.round(Number(body.ms))) : 0;
 
-        // Пропускаем одиночный офлайн пользователя и шум от расширений/ResizeObserver, чтобы не засорять алерты
         const isOffline = code === "OFFLINE" || rawType === "offline";
         const rawStack = String(body.stack || "");
         const isBenignNoise =
@@ -1360,7 +1353,6 @@ export function createStabilityController(ctx: StabilityContext) {
         } else if (rawType === "login_error" || rawType === "tg_auth_error") {
           source = "auth";
           const status = Number(body.status || 0);
-          // 401 "код не найден" — обычная опечатка игрока, не критическая поломка
           if (status === 401 || status === 400) {
             severity = "warn";
           } else {

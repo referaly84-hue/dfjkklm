@@ -1,4 +1,3 @@
-// Global window declarations for the refactored client runtime (src/app_client.ts + src/client_*.ts).
 export {};
 
 declare global {

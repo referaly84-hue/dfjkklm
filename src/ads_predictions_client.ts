@@ -1,4 +1,3 @@
-/* Facade over focused ads, auth, sponsors, predictions, and admin ads client modules */
 import {
   getClientHeaders,
   syncTelegramAuth,

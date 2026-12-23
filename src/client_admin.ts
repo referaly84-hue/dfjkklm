@@ -1,4 +1,3 @@
-// Admin panel page (pgAdmin) orchestrator
 import { insertSafeHtml, setHtml } from "./safe_dom.ts";
 import { createAdminModals } from './admin/admin_shared.ts';
 import { renderAdminMatchesDrawTab } from './admin/tab_matches_draw.ts';

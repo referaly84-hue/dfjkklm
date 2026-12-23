@@ -1,6 +1,3 @@
-// Общие read-only проверки целостности БД в памяти (для вкладки «Автотесты» и фонового мониторинга).
-// Не обращается к диску и не требует наличия data/db.json — одинаково работает с PostgreSQL.
-
 export interface DbIntegrityCheckDef {
   id: string;
   name: string;

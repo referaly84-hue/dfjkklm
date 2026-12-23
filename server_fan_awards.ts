@@ -267,7 +267,6 @@ function buildPlayerNominees(
     const hg = Number(f.hg ?? 0);
     const ag = Number(f.ag ?? 0);
 
-    // Track MOTM
     if (f.motm?.name) {
       const mr = ensure(f.motm.pid || f.motm.playerId, f.motm.name, f.motm.pos, f.motm.teamId || f.home);
       mr.motm += 1;
@@ -278,7 +277,6 @@ function buildPlayerNominees(
       }
     }
 
-    // Track ratings from match object
     const ratings: any[] = Array.isArray(m?.ratings) ? m.ratings : [];
     const seenInMatch = new Set<string>();
     for (const r of ratings) {
@@ -301,7 +299,6 @@ function buildPlayerNominees(
       }
     }
 
-    // Track goals & assists from events
     const events: any[] = Array.isArray(m?.events) ? m.events : [];
     for (const ev of events) {
       if (!ev) continue;
@@ -609,7 +606,6 @@ function buildAbsurdVarNominees(
     }
   }
 
-  // If few full-event VAR clusters are in memory, supplement with real dramatic matches (red/missed pen/var checks)
   if (candidates.length < 3) {
     for (const f of fixtures) {
       if (candidates.some((c) => c.matchId === f.id)) continue;
@@ -711,7 +707,6 @@ function buildCategoryNominees(
     };
   });
 
-  // Once votes exist, sort primarily by votes desc, keeping base score as tie-breaker
   nominees.sort((a, b) => b.votes - a.votes || b.score - a.score || a.title.localeCompare(b.title, "ru"));
   return { nominees, totalVotes, votesList };
 }
@@ -815,7 +810,6 @@ export function registerFanAwardsRoutes(app: Express, ctx: FanAwardsContext) {
         return ctx.fail(res, "Вы уже проголосовали в этой номинации за выбранный период", 409);
       }
 
-      // Strictly require Adsgram int-65712 (reject MGRAM bypass)
       if (!adProof || String(adProof).startsWith("mg_")) {
         return ctx.fail(res, `Чтобы проголосовать, нужно посмотреть рекламу Adsgram (${FAN_AWARDS_AD_BLOCK_ID}).`, 400);
       }
@@ -877,7 +871,6 @@ export function registerFanAwardsRoutes(app: Express, ctx: FanAwardsContext) {
 
       const myFriendKeys = new Set<string>(Array.isArray(store.friends[voter.voterKey]) ? store.friends[voter.voterKey] : []);
 
-      // Register friend codes for everyone on the leaderboard so users can add each other by code
       const enriched = rawBoard.map((r: any) => {
         const canonical = String(r.actorKey || "");
         const aliases: string[] = Array.isArray(r.aliasActorKeys) ? r.aliasActorKeys : [canonical];
@@ -977,7 +970,6 @@ export function registerFanAwardsRoutes(app: Express, ctx: FanAwardsContext) {
     }
   });
 
-  // ===== ADMIN ENDPOINTS =====
   app.post("/api/admin/fan-awards/toggle-period", ctx.admin, (req: any, res: Response) => {
     try {
       const store = ensureStore(ctx.getDb());

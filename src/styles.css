@@ -123,7 +123,6 @@ tr:hover td{background:var(--soft)}
 .tag.derby{background:var(--yellow);border-color:var(--yellow);color:#3b3000}
 .tag.bg{background:transparent}
 
-/* Логотипы команд */
 .t-logo{width:22px;height:22px;object-fit:contain;vertical-align:middle;flex-shrink:0;filter:drop-shadow(0 1px 2px rgba(0,0,0,0.12))}
 .t-logo.md{width:26px;height:26px}
 .t-logo.lg{width:54px;height:54px;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.25))}
@@ -148,7 +147,6 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
   .fx .x{grid-column:1/-1;justify-content:flex-start}
 }
 
-/* Календарь событий */
 .cal-container{display:flex;flex-direction:column;gap:12px}
 .cal-nav-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--panel);padding:10px 14px;border-radius:10px;border:1px solid var(--line)}
 .cal-month-pills{display:flex;gap:4px;flex-wrap:wrap;overflow-x:auto;padding-bottom:2px}
@@ -295,7 +293,6 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .qa{background:var(--soft);border-radius:6px;padding:12px;white-space:pre-wrap;margin-top:10px}
 .logo-preview-box{display:flex;align-items:center;gap:14px;background:var(--soft);padding:10px 14px;border-radius:8px;margin:10px 0}
 
-/* MOTM & Flash Interview */
 .motm-hero{background:linear-gradient(135deg,#fffef2 0%,#fbf8e8 100%);border:2px solid #ffd700;border-radius:12px;padding:16px 20px;margin-bottom:16px;box-shadow:0 4px 14px rgba(212,175,55,0.18)}
 .motm-badge{display:inline-flex;align-items:center;gap:6px;background:#ffd700;color:#5a4300;font-weight:700;font-size:12px;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:0.5px}
 .motm-rating{font:800 24px Unbounded,sans-serif;color:#1b5c3f;background:#e9f4ed;padding:4px 12px;border-radius:8px;border:1px solid #c8e0d0}
@@ -307,7 +304,6 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .interview-q{font-size:13px;font-weight:700;color:var(--deep);line-height:1.4;margin-bottom:5px}
 .interview-qa-item .interview-quote{margin:0;padding:0;background:transparent;border-radius:0;font-size:14.5px}
 
-/* Tactical Pitch for Team of Round / Month / Season */
 .pitch-container{position:relative;background:#1e6b3b;background-image:repeating-linear-gradient(0deg,#1e6b3b 0px,#1e6b3b 40px,#195d33 40px,#195d33 80px);border:3px solid #e0f2e5;border-radius:14px;padding:26px 14px;margin:16px 0;box-shadow:inset 0 0 40px rgba(0,0,0,0.3);overflow:hidden}
 .pitch-center-circle{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:110px;height:110px;border:2px solid rgba(255,255,255,0.4);border-radius:50%;pointer-events:none}
 .pitch-center-line{position:absolute;top:50%;left:0;right:0;height:2px;background:rgba(255,255,255,0.4);pointer-events:none}
@@ -322,13 +318,11 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .pitch-player-team{font:500 10.5px Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#d2eedb;text-shadow:0 1px 2px rgba(0,0,0,0.85);white-space:nowrap}
 .pitch-player-stat{font:600 10.5px Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:rgba(0,0,0,0.45);color:#ffeb99;padding:1px 6px;border-radius:4px;margin-top:2px}
 
-/* Russian Cup 2026/2027 Cards & Layouts */
 .cup-groups-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
 @media(max-width:850px){.cup-groups-grid{grid-template-columns:1fr}}
 .cup-group-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(0,0,0,0.03)}
 .cup-stage-badge{display:inline-block;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:6px;background:var(--soft);color:var(--deep);margin-bottom:8px}
 
-/* Russian Cup Tournament Bracket */
 .cup-tabs-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:12px;margin-bottom:14px}
 .cup-tabs-bar .tabs{margin:0}
 .cup-view-switch{display:inline-flex;align-items:center;gap:4px;padding:3px;background:var(--soft);border:1px solid var(--line);border-radius:8px}
@@ -393,12 +387,10 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .cup-qual-col-head{font-size:12px;font-weight:700;color:var(--deep);padding:6px 10px;background:var(--soft);border:1px solid var(--line);border-radius:7px;display:flex;justify-content:space-between;align-items:center}
 .cup-qual-col .cup-node{width:100%}
 
-/* Coach Card */
 .coach-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
 .coach-header{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
 .coach-avatar{width:56px;height:56px;border-radius:50%;background:var(--soft);border:2px solid var(--green);display:flex;align-items:center;justify-content:center;font:700 20px Unbounded,system-ui,sans-serif;color:var(--deep);flex-shrink:0}
 
-/* Staff Cards & Staff Grid */
 .staff-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:12px;margin-top:12px}
 .staff-card{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;gap:12px;align-items:flex-start;transition:transform .15s,box-shadow .15s}
 .staff-card:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,0.06)}
@@ -416,7 +408,6 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .pill-btn:hover{background:var(--soft);color:var(--ink)}
 .pill-btn.active{background:var(--deep);color:#fff;border-color:var(--deep)}
 
-/* Season Awards */
 .awards-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:16px}
 .award-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;align-items:center;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,0.03)}
 .award-icon{font-size:32px;margin-bottom:8px}
@@ -424,12 +415,10 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .award-player{font:700 16px Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);margin:4px 0}
 .award-stat{font:800 20px Unbounded,sans-serif;color:var(--green);margin-top:2px}
 
-/* Next season transition card matching UI mockup */
 .season-rotate-card{border:1.5px solid #2f7d55;border-radius:8px;padding:18px 20px;background:#eef4f0;margin-bottom:16px}
 .season-rotate-btn{background:#0d7b51;color:#fff;font-weight:700;font-size:14px;padding:10px 18px;border-radius:6px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:background .15s}
 .season-rotate-btn:hover{background:#0b6643}
 
-/* Time switcher styles */
 .time-switcher-container{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:12px}
 .time-mode-tabs{display:inline-flex;gap:4px}
 .time-mode-tabs button{font-size:12.5px;padding:5px 12px;border-radius:6px;cursor:pointer;transition:all .15s}
@@ -439,13 +428,11 @@ a.fxl{color:inherit}a.fxl:hover{background:var(--soft);text-decoration:none}
 .tz-toggle-pill{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:14px;border:1px solid var(--line);background:var(--soft);color:var(--ink);cursor:pointer}
 .tz-toggle-pill.active{background:var(--green);color:#fff;border-color:var(--green)}
 
-/* ============ ПЛАНШЕТЫ И МОБИЛЬНАЯ ВЕРСИЯ v3 ============ */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 img,svg,video{max-width:100%}
 .panel,.reg-card,.comp-banner,.score{min-width:0;max-width:100%}
 table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabular-nums}
 
-/* Login, Supercup & Planned Subs responsive primitives */
 .login-wrap{min-height:calc(100dvh - 150px);display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:20px 12px}
 .login-card{max-width:440px;width:100%;background:#fff;border-radius:16px;padding:32px 28px;box-shadow:0 16px 40px rgba(15,35,24,0.12);border:1px solid rgba(25,118,62,0.15)}
 .login-guide-card{max-width:440px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
@@ -479,7 +466,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .gs-create-title{font-weight:700}
 .gs-new-cond{flex:1 1 140px;min-width:135px}
 
-/* Планшеты и сенсорные экраны (<= 1024px) */
 @media(max-width:1024px){
   .bar{padding:10px 14px 6px;gap:8px 12px;flex-wrap:wrap;align-items:center;justify-content:space-between}
   .brand{order:1;font-size:17px}
@@ -521,7 +507,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0}
 }
 
-/* Телефоны (<= 680px): верхняя шапка со скроллируемым меню */
 @media(max-width:680px){
   :root{--mob-nav-h:env(safe-area-inset-bottom, 0px)}
   body{font-size:15px;padding-bottom:0}
@@ -543,7 +528,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .panel{padding:12px 11px;margin-bottom:12px;border-radius:10px}
   .panel .row.sp{align-items:flex-start}
   .row{gap:8px}
-  /* формы: 16px — iOS не «зумит» страницу при фокусе; нормальные зоны нажатия */
   input:not([type=checkbox]):not([type=radio]):not(.pred-inline-input),
   select:not(.pitch-edit-player-sel),
   textarea{font-size:16px !important;min-height:44px;padding:9px 10px}
@@ -572,7 +556,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .gs-cond-pick{flex:1 1 65%;min-width:0}
   .gs-create-bar>*{flex:1 1 auto}
   .gs-create-title{flex:1 1 100% !important}
-  /* таблицы: ширина по содержимому, узкая «липкая» колонка команды */
   .wrap{overflow-x:auto !important;-webkit-overflow-scrolling:touch !important;margin-left:-2px !important;margin-right:-2px !important;padding-bottom:6px}
   .wrap table{min-width:100% !important;width:max-content !important;border-collapse:separate !important;border-spacing:0 !important}
   th,td{padding:8px 7px !important;font-size:13px !important;white-space:nowrap !important}
@@ -588,7 +571,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .wrap table td:first-child .zone-badge{display:none}
   .wrap.no-scroll+.x,.scroll-hint.off{display:none !important}
   .scroll-hint{font-size:11.5px}
-  /* списки матчей */
   .fx{grid-template-columns:minmax(0,1fr) 56px minmax(0,1fr);gap:3px 6px;padding:9px 2px}
   .fx .d{grid-column:1/-1;font-size:12px}
   .fx .t{font-size:13px;gap:6px;align-items:center;justify-content:flex-start}
@@ -596,7 +578,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .fx .t.r{flex-direction:row-reverse;justify-content:flex-end;text-align:left !important}
   .fx .sc{font-size:14px;padding:4px 2px}
   .fx .x{grid-column:1/-1;justify-content:flex-start}
-  /* табло матча */
   .score .line{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
   .score .tm-box{flex-direction:column;justify-content:center;text-align:center;gap:6px;min-width:0}
   .score .tm-box.r{flex-direction:column-reverse;justify-content:center;text-align:center;gap:6px;min-width:0}
@@ -614,7 +595,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .bar2{grid-template-columns:40px minmax(0,1fr) 40px;gap:8px}
   .pick{grid-template-columns:28px minmax(0,1fr) 104px;gap:6px}
   .pick select{min-height:38px}
-  /* календарь: ячейки умещаются в экран */
   .cal-container{overflow-x:visible}
   .cal-grid,.cal-weekday{min-width:0 !important;gap:3px}
   .cal-nav-bar{padding:8px 10px}
@@ -637,7 +617,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .qa,.panel p,.panel li{overflow-wrap:anywhere}
   .comp-banner{flex-wrap:wrap}
 }
-/* очень узкие телефоны (iPhone SE, 320–380 px) */
 @media(max-width:380px){
   main{padding-left:8px;padding-right:8px}
   .panel{padding:11px 9px;border-radius:9px}
@@ -653,7 +632,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   th,td{padding:7px 5px !important;font-size:12.5px !important}
   .pick{grid-template-columns:24px minmax(0,1fr) 92px}
 }
-/* инлайновые «жёсткие» ширины из админки/форм не должны ломать телефоны и портретные планшеты */
 @media(max-width:768px){
   [style*="min-width:110px"],[style*="min-width: 110px"],[style*="min-width:120px"],[style*="min-width: 120px"],[style*="min-width:130px"],[style*="min-width: 130px"],[style*="min-width:140px"],[style*="min-width: 140px"],[style*="min-width:160px"],[style*="min-width: 160px"],[style*="min-width:165px"],[style*="min-width: 165px"],[style*="min-width:180px"],[style*="min-width: 180px"],[style*="min-width:200px"],[style*="min-width: 200px"],[style*="min-width:205px"],[style*="min-width: 205px"],[style*="min-width:210px"],[style*="min-width: 210px"],[style*="min-width:215px"],[style*="min-width: 215px"],[style*="min-width:220px"],[style*="min-width: 220px"],[style*="min-width:225px"],[style*="min-width: 225px"],[style*="min-width:230px"],[style*="min-width: 230px"],[style*="min-width:240px"],[style*="min-width: 240px"],[style*="min-width:250px"],[style*="min-width: 250px"],[style*="min-width:260px"],[style*="min-width: 260px"],[style*="min-width:270px"],[style*="min-width: 270px"],[style*="min-width:280px"],[style*="min-width: 280px"],[style*="min-width:290px"],[style*="min-width: 290px"],[style*="min-width:300px"],[style*="min-width: 300px"],[style*="min-width:320px"],[style*="min-width: 320px"],[style*="min-width:330px"],[style*="min-width: 330px"],[style*="min-width:340px"],[style*="min-width: 340px"],[style*="min-width:360px"],[style*="min-width: 360px"],[style*="min-width:400px"],[style*="min-width: 400px"]{min-width:0 !important}
   [style*="grid-template-columns:1fr 1fr"],[style*="grid-template-columns: 1fr 1fr"],[style*="grid-template-columns:repeat(3,1fr)"],[style*="grid-template-columns: repeat(3,1fr)"],[style*="grid-template-columns:repeat(4,1fr)"],[style*="grid-template-columns: repeat(4,1fr)"]{grid-template-columns:minmax(0,1fr) !important}
@@ -675,7 +653,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .sd-box{display:flex;flex-direction:column}
 .wrap.no-scroll{overflow-x:visible}
 
-/* ───────── ТРАНСФЕРЫ ИЗ ЕВРОПЫ: АДАПТИВНАЯ ФОРМА ───────── */
 .eur-tr-panel{margin-top:16px;border:1.5px solid #bfdbfe;background:#f8fafc;border-radius:12px}
 .eur-tr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .eur-tr-title-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -732,7 +709,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .eur-trq-tabs button{flex:1 1 auto;font-size:12px !important;padding:7px 9px !important;min-height:38px}
 }
 
-/* ───────── ЖЕРЕБЬЕВКА: СТИЛИ СТУДИИ И ПРЯМОЙ ТРАНСЛЯЦИИ ───────── */
 .draw-admin-banner{background:linear-gradient(135deg,#0a291b 0%,#1b5c3f 50%,#0d3826 100%);color:#fff;border-radius:12px;padding:16px 20px;margin-bottom:16px;box-shadow:0 4px 18px rgba(16,38,28,0.18);border:1px solid #f0c419;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:14px}
 .draw-banner-content{flex:1;min-width:260px}
 .draw-banner-title{font-family:Unbounded,sans-serif;font-size:16px;font-weight:700;display:flex;align-items:center;gap:10px;margin-bottom:6px;color:#fff}
@@ -741,7 +717,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-launch-btn{background:#f0c419;color:#0d2f21;font-family:Unbounded,sans-serif;font-size:12.5px;font-weight:800;padding:10px 18px;border-radius:8px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;border:none;cursor:pointer;transition:transform .15s,box-shadow .15s;white-space:nowrap}
 .draw-launch-btn:hover{background:#ffd53d;transform:translateY(-1px);box-shadow:0 6px 16px rgba(240,196,25,0.4);text-decoration:none;color:#0d2f21}
 
-/* Главный контейнер трансляции жеребьевки */
 .draw-broadcast-wrap{background:#0a120e;color:#e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,0.5);margin-bottom:24px;border:1px solid rgba(255,255,255,0.1);font-family:Onest,system-ui,sans-serif}
 .draw-topbar{background:linear-gradient(90deg,#070e0a 0%,#10261c 50%,#070e0a 100%);padding:12px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid rgba(255,255,255,0.08)}
 .draw-live-badge{display:inline-flex;align-items:center;gap:7px;background:rgba(220,38,38,0.2);color:#ef4444;border:1px solid rgba(239,68,68,0.5);padding:4px 10px;border-radius:20px;font-family:Unbounded,sans-serif;font-size:11px;font-weight:800;letter-spacing:0.05em}
@@ -757,11 +732,9 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-sound-toggle:hover,.draw-speed-btn:hover{background:rgba(255,255,255,0.16)}
 .draw-sound-toggle.active{background:#1b5c3f;border-color:#34d399;color:#fff}
 
-/* Студия: центральная сцена и боковые колонки */
 .draw-studio-grid{display:grid;grid-template-columns:300px minmax(0,1fr) 280px;min-height:540px;background:radial-gradient(ellipse at 50% 30%,#152e22 0%,#09130e 70%,#050a07 100%)}
 @media(max-width:1040px){.draw-studio-grid{grid-template-columns:minmax(0,1fr);gap:16px}}
 
-/* Боковая колонка 1: Ведущие и комментаторская */
 .draw-desk-panel{background:rgba(10,20,15,0.65);backdrop-filter:blur(10px);border-right:1px solid rgba(255,255,255,0.08);padding:16px;display:flex;flex-direction:column;gap:14px}
 .draw-hosts-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:12px}
 .draw-host-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
@@ -773,7 +746,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-speech-bubble::before{content:'';position:absolute;top:-6px;left:20px;border-width:0 6px 6px;border-style:solid;border-color:rgba(52,211,153,0.3) transparent;display:block;width:0}
 .draw-speech-bubble.derby{background:rgba(220,38,38,0.25);border-color:#f87171;color:#fef2f2;box-shadow:0 0 20px rgba(239,68,68,0.25)}
 
-/* Центральная сцена: Лототрон с шарами и вытягивание */
 .draw-center-stage{padding:24px 18px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:hidden}
 .draw-lottery-bowl{position:relative;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,0.25) 0%,rgba(27,92,63,0.15) 45%,rgba(10,35,25,0.7) 80%,rgba(5,15,10,0.95) 100%);border:4px solid rgba(240,196,25,0.45);box-shadow:0 0 50px rgba(27,92,63,0.4),inset 0 0 40px rgba(0,0,0,0.8),inset 0 10px 20px rgba(255,255,255,0.3);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:18px}
 .draw-bowl-reflection{position:absolute;top:10px;left:20px;width:120px;height:60px;border-radius:50%;background:linear-gradient(to bottom,rgba(255,255,255,0.45),rgba(255,255,255,0));transform:rotate(-35deg);pointer-events:none}
@@ -785,7 +757,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-sphere-ball.pot4{background:radial-gradient(circle at 35% 35%,#fff 0%,#f472b6 60%,#be185d 100%)}
 .draw-sphere-ball.media{background:radial-gradient(circle at 35% 35%,#fff 0%,#fb923c 60%,#c2410c 100%)}
 
-/* Раскрывающийся шар по центру (Reveal Modal/Spotlight) */
 .draw-reveal-spotlight{position:relative;z-index:10;display:flex;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:380px}
 .draw-capsule-anim{width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff 0%,#f0c419 65%,#92400e 100%);box-shadow:0 0 35px rgba(240,196,25,0.7),inset -5px -5px 12px rgba(0,0,0,0.6),inset 5px 5px 10px #fff;display:flex;align-items:center;justify-content:center;font-family:Unbounded,sans-serif;font-size:24px;font-weight:900;color:#0d2f21;margin-bottom:14px;animation:drawFloat 2s ease-in-out infinite}
 @keyframes drawFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.04)}}
@@ -797,7 +768,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-ribbon-name{font-family:Unbounded,sans-serif;font-size:18px;font-weight:800;color:#0d2f21;line-height:1.2;margin:0 0 4px}
 .draw-ribbon-sub{font-size:12.5px;color:#475569;margin:0}
 
-/* Боковая колонка 2: Чат зрителей и реакции */
 .draw-chat-panel{background:rgba(10,20,15,0.65);backdrop-filter:blur(10px);border-left:1px solid rgba(255,255,255,0.08);padding:14px;display:flex;flex-direction:column;justify-content:space-between}
 .draw-chat-header{font-family:Unbounded,sans-serif;font-size:12px;font-weight:700;color:#f8fafc;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
 .draw-chat-messages{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;max-height:360px;padding-right:4px;scrollbar-width:thin}
@@ -808,7 +778,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-chat-emoji-btn{background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);color:#fff;border-radius:6px;padding:6px 9px;font-size:14px;cursor:pointer;transition:transform .1s,background .1s}
 .draw-chat-emoji-btn:hover{background:rgba(255,255,255,0.2);transform:scale(1.15)}
 
-/* Панель управления шагами жеребьевки */
 .draw-controls-bar{background:#070e0a;padding:14px 18px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,0.08)}
 .draw-btn-step{background:#f0c419;color:#0d2f21;font-family:Unbounded,sans-serif;font-size:13px;font-weight:800;padding:11px 22px;border-radius:8px;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .15s;box-shadow:0 4px 14px rgba(240,196,25,0.35)}
 .draw-btn-step:hover{background:#ffd53d;transform:translateY(-1px);box-shadow:0 6px 18px rgba(240,196,25,0.5)}
@@ -820,7 +789,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-btn-apply{background:linear-gradient(135deg,#059669,#10b981);color:#fff;font-family:Unbounded,sans-serif;font-size:13px;font-weight:800;padding:11px 22px;border-radius:8px;border:none;cursor:pointer;box-shadow:0 4px 14px rgba(16,185,129,0.35);transition:all .15s}
 .draw-btn-apply:hover{background:linear-gradient(135deg,#10b981,#34d399);transform:translateY(-1px)}
 
-/* Корзины посева (Pots preview) */
 .draw-pots-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
 @media(max-width:768px){.draw-pots-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .draw-pot-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px}
@@ -829,7 +797,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-pot-team{display:flex;align-items:center;gap:8px;font-size:12px;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.03);color:#e2e8f0;transition:all .2s}
 .draw-pot-team.drawn{opacity:0.35;text-decoration:line-through}
 
-/* Сетка групп: Группы A, B, C, D */
 .draw-groups-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:20px 0}
 @media(max-width:920px){.draw-groups-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.draw-groups-grid{grid-template-columns:minmax(0,1fr)}}
@@ -844,14 +811,12 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-slot-row.filled .draw-slot-num{background:#1b5c3f;color:#fff}
 .draw-slot-empty{color:var(--muted);font-style:italic;font-size:12px}
 
-/* Сетка пар для Пути регионов и Медиалиги */
 .draw-pairs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:20px 0}
 @media(max-width:700px){.draw-pairs-grid{grid-template-columns:minmax(0,1fr)}}
 .draw-pair-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .draw-pair-team{flex:1;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600}
 .draw-pair-vs{font-family:Unbounded,sans-serif;font-size:11px;font-weight:900;color:#94a3b8;background:var(--soft);padding:3px 7px;border-radius:4px}
 
-/* ── Пре-шоу и разогрев комментаторов в ТВ-студии ── */
 .draw-warmup-wrap{background:linear-gradient(180deg,#0a1510 0%,#0e241b 60%,#07100b 100%);border-radius:16px;overflow:hidden;border:1px solid rgba(240,196,25,0.3);box-shadow:0 12px 40px rgba(0,0,0,0.55);margin-bottom:24px}
 .draw-warmup-topbar{background:linear-gradient(90deg,#070d0a 0%,#133023 50%,#070d0a 100%);padding:14px 20px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;border-bottom:1px solid rgba(255,255,255,0.08)}
 .draw-warmup-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:560px}
@@ -870,7 +835,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-warmup-feed-item.active{border-left-color:#f0c419;background:rgba(240,196,25,0.08)}
 .draw-audience-pulse{display:inline-flex;align-items:center;gap:8px;background:rgba(16,185,129,0.15);border:1px solid rgba(16,185,129,0.35);color:#34d399;padding:4px 12px;border-radius:20px;font-size:11.5px;font-weight:600}
 
-/* Досье клубов РПЛ и ИИ-чат в студии Останкино */
 .draw-rpl-dossiers-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:14px}
 .draw-club-dossier-card{background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:all .2s ease}
 .draw-club-dossier-card:hover{background:rgba(255,255,255,0.06);border-color:rgba(240,196,25,0.4);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,0.3)}
@@ -890,11 +854,9 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .draw-ai-chat-msg{background:rgba(240,196,25,0.12)!important;border-left:3px solid #f0c419!important;padding:8px 10px!important;border-radius:6px!important}
 .draw-ai-ask-card{background:rgba(13,47,33,0.5);border:1px solid rgba(52,211,153,0.3);border-radius:10px;padding:12px}
 
-/* ── Экран ожидания эфира (Standby) ── */
 .draw-standby-box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:40px 24px;text-align:center;max-width:700px;margin:24px auto;box-shadow:0 10px 35px rgba(0,0,0,0.05)}
 .draw-standby-radar{width:70px;height:70px;border-radius:50%;background:rgba(27,92,63,0.12);border:2px solid #1b5c3f;display:inline-flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:14px;animation:drawPulse 1.8s infinite}
 
-/* ── Статистика команды и игроков ── */
 .ts-hero-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 20px;background:linear-gradient(135deg,rgba(255,255,255,0.95),rgba(240,248,245,0.95));border:1px solid var(--line);border-radius:14px;margin-bottom:16px}
 .ts-hero-title{display:flex;align-items:center;gap:14px}
 .ts-hero-logo{width:52px;height:52px;object-fit:contain}
@@ -931,7 +893,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
 .ts-table th.sortable:hover{background:rgba(27,92,63,0.08)}
 .ts-table th.sortable.active{color:var(--green);font-weight:800}
 
-/* ═══════════ МАТЧ: СТАТИСТИКА ИГРОКОВ НА ПОЛЕ (БЕЗ ФОТО) ═══════════ */
 .m-stats-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 0 10px}
 .m-stats-switch{display:inline-flex;flex-wrap:wrap;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px;gap:3px}
 .m-stats-switch button{border:0;background:transparent;padding:6px 12px;border-radius:6px;font-size:13px;font-weight:700;cursor:pointer;color:var(--muted);transition:all .15s}
@@ -1034,7 +995,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .fw-foot .btn{width:100%;min-height:44px}
 }
 
-/* ═══════════ ИНТЕРАКТИВНАЯ ВИЗУАЛЬНАЯ СХЕМА НА ПОЛЕ (ПОДАЧА СОСТАВА) ═══════════ */
 .fm-row-box{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
 .fm-presets{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
 .fm-preset-chip{padding:4px 9px;border-radius:7px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer;transition:all .14s;line-height:1.2}
@@ -1099,7 +1059,6 @@ table,.score .num,.fx .sc,.mot-score,.corner-lock-cd{font-variant-numeric:tabula
   .pitch-edit-nat{font-size:8.5px;padding:1px 3px}
 }
 
-/* ═══════════ МАТЧ ТУРА ═══════════ */
 .fx.fx-mot{
   background:linear-gradient(90deg,rgba(240,196,25,0.12) 0%,rgba(240,196,25,0.03) 65%,transparent 100%);
   border:1px solid rgba(217,119,6,0.38);
@@ -1272,7 +1231,6 @@ a.fxl.fx-mot:hover{
   .mot-cta{width:100%;justify-content:center}
 }
 
-/* ═══════════ МАТЧ: КАРТА УДАРОВ И СЕЙВОВ ВРАТАРЕЙ ═══════════ */
 .m-shots-wrap{display:flex;flex-direction:column;gap:14px}
 .m-shots-filters{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 14px;background:var(--panel);border:1px solid var(--line);border-radius:12px}
 .m-shots-fgroup{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
@@ -1309,7 +1267,6 @@ a.fxl.fx-mot:hover{
 .m-shots-row:hover{border-color:var(--green);background:#f5faf7}
 .m-shots-row.sel{border-color:#d97706;background:#fffbeb;box-shadow:0 0 0 1px #f59e0b}
 
-/* ═══════════ ОФИЦИАЛЬНАЯ ЗИМНЯЯ И ЛЕТНЯЯ ПАУЗА ═══════════ */
 .sb-ceremony{border-radius:16px;padding:20px 22px;margin-bottom:16px;color:#fff;position:relative;overflow:hidden;box-shadow:0 10px 28px rgba(15,23,42,0.16)}
 .sb-ceremony.winter{background:linear-gradient(135deg,#082f49 0%,#0c4a6e 52%,#0369a1 100%);border:1px solid rgba(125,211,252,0.45)}
 .sb-ceremony.summer{background:linear-gradient(135deg,#14532d 0%,#15803d 52%,#b45309 100%);border:1px solid rgba(253,224,71,0.45)}
@@ -1330,7 +1287,6 @@ a.fxl.fx-mot:hover{
 .sb-admin-card.is-winter{background:linear-gradient(135deg,#eff6ff 0%,#e0f2fe 100%);border-color:#38bdf8}
 .sb-admin-card.is-summer{background:linear-gradient(135deg,#f0fdf4 0%,#fef3c7 100%);border-color:#f59e0b}
 
-/* ═══════════ ПЛАНШЕТЫ И СЕНСОРНЫЕ УЛУЧШЕНИЯ: ПОЛЯ, КУБОК, СТУДИЯ ═══════════ */
 @media(max-width:960px) and (min-width:681px){
   .pitch-edit-node{width:108px;min-width:78px;flex:0 1 108px;padding:5px 4px}
   .pitch-edit-row[data-row-cnt="5"] .pitch-edit-node{min-width:0;max-width:98px;flex:1 1 0}
@@ -1375,7 +1331,6 @@ a.fxl.fx-mot:hover{
   cursor:default;
 }
 
-/* ═══════════ ИНСТРУКЦИЯ ДЛЯ НОВИЧКОВ (ИЛЛЮСТРИРОВАННАЯ) ═══════════ */
 .guide-welcome-banner{
   background:var(--panel);
   border:1px solid var(--line);
@@ -1917,7 +1872,6 @@ a.fxl.fx-mot:hover{
   .login-guide-card{padding:14px}
 }
 
-/* ── Атмосфера клуба, отставки и конфликты ── */
 .drama-top-strip{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);display:flex;flex-direction:column;gap:8px}
 .drama-top-metrics{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .drama-mini-meter{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
@@ -1947,7 +1901,6 @@ a.fxl.fx-mot:hover{
 .drama-history-list{display:flex;flex-direction:column;gap:8px}
 .drama-history-row{padding:8px 11px;border-radius:8px;background:var(--soft);border:1px solid var(--line)}
 .tnum{font-variant-numeric:tabular-nums}
-
 
 .site-seo-footer{border-top:1px solid var(--line);background:#dfe8e1;padding:18px 16px calc(18px + var(--mob-nav-h,0px));font-size:12.5px;color:var(--muted)}
 .site-seo-footer-in{max-width:1120px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap}

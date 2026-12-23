@@ -2,7 +2,6 @@ import { setHtml } from "../safe_dom.ts";
 import { B, ensureExtStyles, fmtCoins, fmtCountdown, fmtShortCooldown, getTgUserMeta } from './styles_and_auth.ts';
 import { runAdsgramBlock, runLinkniFlow, runMgramBlock, startMgramCooldownTick } from './ad_providers_client.ts';
 
-// ─── Predictions Page (#/predictions) ─────────────────────────────────────────
 let PRED_SUBTAB: 'matches' | 'leagues' | 'history' = 'matches';
 let SELECTED_STAKE = 1;
 let PRED_COMP_FILTER = 'all';
@@ -81,7 +80,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
   const viewerName = tgMeta.name || prof.displayName || '';
   const viewerPhoto = tgMeta.photo || prof.photoUrl || '';
 
-  // Map fixtureId -> list of placed predictions, and placed key set for O(1) lookup
   const myPredsByFixture = new Map<string, any[]>();
   const placedByKey = new Map<string, any>();
   for (const p of data.myPredictions || []) {
@@ -94,7 +92,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     placedByKey.set(key, p);
   }
 
-  // Prune coupon items for fixtures no longer open, locked (<=2 min to kickoff), or already placed
   const nowRender = Date.now();
   const openFixSet = new Set<string>(
     (data.fixtures || []).filter((f: any) => !isFixtureBetLocked(f, nowRender)).map((f: any) => f.id)
@@ -918,7 +915,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   }
 
-  // Competition filter & search
   app.querySelectorAll('[data-pred-comp]').forEach((b) => {
     (b as HTMLButtonElement).onclick = () => {
       PRED_COMP_FILTER = (b as HTMLElement).dataset.predComp || 'all';
@@ -940,7 +936,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   }
 
-  // Global default stake switcher (applied to newly picked items)
   app.querySelectorAll('[data-stake-val]').forEach((b) => {
     (b as HTMLButtonElement).onclick = () => {
       SELECTED_STAKE = Number((b as HTMLElement).dataset.stakeVal || 1);
@@ -950,7 +945,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   });
 
-  // Toggle any standard market odd button in/out of the multi-item coupon
   app.querySelectorAll('[data-sel-bet]').forEach((b) => {
     (b as HTMLButtonElement).onclick = () => {
       const ds = (b as HTMLElement).dataset;
@@ -990,7 +984,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   });
 
-  // Toggle quick exact-score odd button in/out of coupon
   app.querySelectorAll('[data-es-pick]').forEach((b) => {
     (b as HTMLButtonElement).onclick = () => {
       const ds = (b as HTMLElement).dataset;
@@ -1030,7 +1023,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   });
 
-  // Live exact-score custom odd preview from server matrix
   app.querySelectorAll('[data-es-inp]').forEach((inp) => {
     (inp as HTMLInputElement).oninput = () => {
       const fid = (inp as HTMLElement).dataset.esInp!;
@@ -1044,7 +1036,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   });
 
-  // Add custom exact score into coupon
   app.querySelectorAll('[data-es-custom]').forEach((b) => {
     (b as HTMLButtonElement).onclick = () => {
       const ds = (b as HTMLElement).dataset;
@@ -1085,7 +1076,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   });
 
-  // Coupon interactions
   const cpToggle = document.getElementById('pred_coupon_toggle');
   if (cpToggle) {
     cpToggle.onclick = () => {
@@ -1199,7 +1189,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
     };
   }
 
-  // Expand / Collapse full bookmaker rospis & switch category tabs
   app.querySelectorAll('[data-toggle-mk]').forEach((b) => {
     (b as HTMLButtonElement).onclick = () => {
       const fid = (b as HTMLElement).dataset.toggleMk!;
@@ -1218,7 +1207,6 @@ function renderPredictionsContent(app: HTMLElement, data: any) {
   });
 }
 
-// ─── National Team Proposals & Voting Enhancement ─────────────────────────────
 let nationalTimerHandle: any = null;
 
 export async function renderNationalProposalsSection(
@@ -1778,4 +1766,3 @@ export async function renderNationalProposalsSection(
     };
   });
 }
-

@@ -1,5 +1,3 @@
-// Общие типы встроенного раннера автотестов для вкладки «Автотесты» в админке.
-
 export interface DiagnosticCheckResult {
   name: string;
   ok: boolean;

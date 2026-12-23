@@ -217,11 +217,9 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     srv.pool = fake.pool;
     srv.pgActive = true;
 
-    // Seed lastSynced from initial full snapshot
     for (const [t, rows] of srv.rowsOf(db)) srv.lastSynced.set(t, rows);
     const prevPlayersEntry = srv.lastSynced.get("players").get("p1");
 
-    // Mutate BOTH a fixture AND a player, then pass a getter trap on players to prove it is NOT even read
     db.fixtures[0].status = "live";
     let playersRead = 0;
     const rawPlayers = db.players;
@@ -242,7 +240,6 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     assert.equal(srv.lastSynced.get("players").get("p1"), prevPlayersEntry);
     assert.equal(fake.activeClients(), 0);
 
-    // Full incremental sync after unchanged fixture reuses exact cached entry
     Object.defineProperty(db, "players", { configurable: true, writable: true, value: rawPlayers });
     const prevFxEntry = srv.lastSynced.get("fixtures").get("fx1");
     fake.resetLogs();
@@ -279,7 +276,6 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     db.fixtures[0].status = "done";
     db.players[0].name = "Updated Name";
 
-    // Fail only the players table
     fake.setFailOn(/INSERT INTO players/i);
     await assert.rejects(() => srv.syncState(db, false, ["fixtures", "players"]), /Simulated failure/);
 
@@ -290,7 +286,6 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     assert.equal(srv.lastSynced.get("fixtures").get("fx1").json.includes('"done"'), true);
     assert.equal(srv.lastSynced.get("players").get("p1").json.includes('"Updated Name"'), false);
 
-    // Retry succeeds and only writes players (fixtures already matches lastSynced)
     fake.setFailOn(null);
     fake.resetLogs();
     const r2 = await srv.syncState(db, false, ["fixtures", "players"]);
@@ -367,29 +362,24 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     });
     const base = `http://127.0.0.1:${server.address().port}`;
     try {
-      // Normal mutating request commits fixtures BEFORE returning 200 OK
       const r1 = await fetch(`${base}/api/test-save`, { method: "POST" });
       assert.equal(r1.status, 200);
       assert.equal(fake.tables.fixtures.get("fx1")?.data.status, "live");
 
-      // Failed PG commit returns 503 AND rolls back mutated in-memory state + clears dirtyTables
       fake.setFailOn(/INSERT INTO fixtures/i);
       const r2 = await fetch(`${base}/api/test-fail`, { method: "POST" });
       assert.equal(r2.status, 503);
       assert.equal(db.fixtures[0].status, "live", "In-memory fixtures must roll back to lastSynced snapshot on 503");
       assert.equal(srv.dirtyTables.has("fixtures"), false, "Rolled-back table must not stay dirty");
 
-      // /api/login is skipped by durable middleware even if markDirty called
       fake.resetLogs();
       const r3 = await fetch(`${base}/api/login`, { method: "POST" });
       assert.equal(r3.status, 200);
       assert.equal(fake.txBlocks.length, 0);
 
-      // GET is skipped
       const r4 = await fetch(`${base}/api/read`);
       assert.equal(r4.status, 200);
 
-      // pgRequired && !pgActive returns 503 on dirty POST and rolls back memory
       srv.pgActive = false;
       const r5 = await fetch(`${base}/api/test-fail`, { method: "POST" });
       assert.equal(r5.status, 503);
@@ -443,7 +433,6 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     await pFx;
     assert.equal(events.includes("fixtures_end"), true);
 
-    // Verify advisory locks and monotonic sync_ver:* counters
     assert.ok(fake.allQueries.some((q) => /pg_advisory_xact_lock/i.test(q)), "syncState must acquire per-table advisory xact lock");
     const versions = await srv.pgGetTableVersions();
     assert.equal(versions.fixtures, 1);
@@ -516,7 +505,6 @@ describe("PostgreSQL pool config & incremental syncState", () => {
     );
     assert.equal(srvB.pgHasInstanceLock(), false);
 
-    // After instance A closes, instance B can acquire cleanly
     await srvA.pgClose();
     assert.equal(srvA.pgHasInstanceLock(), false);
     assert.equal(await srvB.pgAcquireSingleInstanceLock(0), true);
@@ -564,22 +552,19 @@ describe("ensureMatches deduplication, batch chunking & LRU cache", () => {
     };
     registerWorldDbModule(srv);
 
-    // Fire two overlapping concurrent ensureMatches requests totaling 45 unique IDs
     const idsA = Array.from({ length: 30 }, (_, i) => `m${i}`);
-    const idsB = Array.from({ length: 30 }, (_, i) => `m${i + 15}`); // m15..m29 overlap
+    const idsB = Array.from({ length: 30 }, (_, i) => `m${i + 15}`);
     const pA = srv.ensureMatches(idsA);
     const pB = srv.ensureMatches(idsB);
 
     releaseBatch();
     await Promise.all([pA, pB]);
 
-    // Must chunk into <=20 per call and fetch every unique ID exactly once
     const fetchedAll = batches.flat();
     assert.ok(batches.every((b) => b.length <= 20), `Expected batch <=20, got ${batches.map((b) => b.length)}`);
     assert.equal(fetchedAll.length, 45, "Overlapping IDs must be deduplicated via inflight map");
     assert.equal(new Set(fetchedAll).size, 45);
 
-    // LRU promotion: touch m0 so m1 becomes oldest, then fill past 160 to evict m1 (not m0)
     assert.ok(srv.getMatch("m0"));
     for (let i = 45; i < 170; i++) {
       srv.setMatchCache(`m${i}`, { id: `m${i}`, events: [] });
@@ -692,7 +677,6 @@ describe("GET /api/state optimizations", () => {
       assert.equal(body.unreadNotificationsCount, 1);
       assert.deepEqual(body.live, []);
 
-      // With a live fixture, motMap IS computed once and memoized for repeated polls
       db.fixtures[0].status = "live";
       const rLive1 = await fetch(`${base}/api/state?lite=1`);
       const rLive2 = await fetch(`${base}/api/state?lite=1`);

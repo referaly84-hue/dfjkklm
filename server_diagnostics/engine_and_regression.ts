@@ -1,5 +1,3 @@
-// Изолированные автотесты движка матчей, E2E-аудита клуба и регрессий безопасности/штаба.
-// Все проверки идут в памяти на тестовых БД и изолированных Express-приложениях без влияния на боевые данные.
 import assert from "node:assert/strict";
 import { AsyncLocalStorage } from "node:async_hooks";
 import crypto from "node:crypto";

@@ -264,7 +264,6 @@ export interface DatabaseState {
 }
 
 export interface ServerContext {
-  // Core state & environment
   app: Express;
   db: DatabaseState;
   admin: RequestHandler;
@@ -358,7 +357,6 @@ export interface ServerContext {
   CHUNK_ROWS: number;
   PG_STATE: string;
 
-  // Node / stdlib handles attached to ctx
   fs2: typeof import("fs");
   fs3: typeof import("fs");
   path2: typeof import("path");
@@ -368,7 +366,6 @@ export interface ServerContext {
   crypto3: typeof import("crypto");
   pool: Pool | null;
 
-  // Runtime mutable state & caches
   pgActive: boolean;
   pgLastError: string | null;
   lastSynced: number;
@@ -404,7 +401,6 @@ export interface ServerContext {
   matchTvCtrl: any;
   stabilityCtrl: any;
 
-  // Feature contexts
   getAdsCtx: () => AdServerContext;
   getLogisticsCtx: () => AwayLogisticsServerContext;
   getFinesCtx: () => FinesFairPlayContext;
@@ -418,7 +414,6 @@ export interface ServerContext {
   getBoardGoalsCtx: () => BoardGoalsContext;
   evaluateClubDramaAfterMatch: (ctx: ClubDramaContext, f: any, m: any) => any;
 
-  // Core DB / Persistence / Auth helpers
   S: () => string;
   save: (dirtyKeys?: string | string[] | Set<string>) => void;
   saveNow: (sync?: boolean, dirtyKeys?: string | string[] | Set<string>) => void;
@@ -469,7 +464,6 @@ export interface ServerContext {
   canViewFixture: (me: any, f: any) => boolean;
   recordClubActivity: (teamId: string, info?: Record<string, any>) => void;
 
-  // Common utility helpers
   uid: () => string;
   clamp: (n: number, lo: number, hi: number) => number;
   rng: (seed?: any) => () => number;
@@ -495,7 +489,6 @@ export interface ServerContext {
   daysBetween: (d1?: string, d2?: string) => number;
   km: (a: any, b: any) => number | null;
 
-  // Teams / Players / Staff / Competitions
   team: (idOrName?: string) => TeamRecord | undefined;
   tn: (idOrName?: string) => string;
   teamLogo: (idOrTeam: any) => string;
@@ -577,7 +570,6 @@ export interface ServerContext {
   ensureInitialBudgets: () => void;
   ensureDualTimes: (...args: any[]) => boolean;
 
-  // National teams & friendlies
   ntTypeOfTid: (tid: string) => "main" | "u21" | null;
   ntCurrent: (ntType?: "main" | "u21") => any;
   ntActiveIds: (ntType?: "main" | "u21") => string[];
@@ -609,7 +601,6 @@ export interface ServerContext {
   tryFinalizeFriendly: (fr: any) => any;
   refundNtFriendlyIfNeeded: (fr: any, reason?: string) => any;
 
-  // Tactics / Lineups / Fatigue / Match Engine / AI
   normPosCode: (pos: any) => string;
   normalizeAltPositions: (pos: any, alts: any) => string[];
   playerPositions: (p: any) => string[];
@@ -711,7 +702,6 @@ export interface ServerContext {
   discKey: (pid: string, comp: string) => string;
   getDisc: (pid: string, comp: string) => any;
 
-  // Interviews / Awards / Transfers
   computeMatchRatings: (m: any, f: any, hName?: string, aName?: string) => any[];
   computeMatchRatingsWithAI: (m: any, f: any, hName?: string, aName?: string, opts?: any) => Promise<any>;
   getMatchMotm: (match: any, fixture: any, homeName?: string, awayName?: string, coachHome?: any, coachAway?: any) => any;
@@ -754,7 +744,6 @@ export interface ServerContext {
   staffOffersFor: (tid: string) => any[];
   staffOfferView: (o: any) => any;
 
-  // AI provider runtime & LLM
   aiTodayStr: () => string;
   aiAllowed: () => boolean;
   provList: () => AiProviderEntry[];
@@ -787,7 +776,6 @@ export interface ServerContext {
   parseGeminiErrorDetails: (raw: any) => any;
   workerBase: () => string;
 
-  // Telegram & external keys / ads
   tg: (text: string, opts?: any) => any;
   tgComp: (comp: string, text: string, opts?: any) => any;
   tgEvent: (f: any, ev: any, opts?: any) => any;
@@ -812,7 +800,6 @@ export interface ServerContext {
   resolveMgramApiKey: () => string;
   resolveLinkniSellCode: () => string;
 
-  // Ads / Economy / Profile / Morale wrappers attached on ctx
   getTransferCooldownSummary: (...args: any[]) => any;
   getFriendlyCooldownSummary: (...args: any[]) => any;
   getFriendlyBreakUsage: (...args: any[]) => any;
@@ -845,7 +832,6 @@ export interface ServerContext {
   getClubMatchdayHub: (...args: any[]) => any;
   saveMatchBonusRecord: (...args: any[]) => any;
 
-  // Additional runtime-attached properties across server modules
   _commStandingsMemo: any;
   _derbyIdxLen: number;
   _derbyIdxMap: any;

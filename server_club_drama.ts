@@ -118,8 +118,8 @@ export interface CoachDirectorRelation {
   coachName: string;
   directorKey: string;
   directorName: string;
-  trust: number; // 0..100
-  tension: number; // 0..100
+  trust: number;
+  tension: number;
   reasons: string[];
   lastTalkAt: string | null;
   updatedAt: string;
@@ -130,7 +130,7 @@ export interface ClubConflictRecord {
   teamId: string;
   axis: ConflictAxis;
   severity: ConflictSeverity;
-  tension: number; // 0..100
+  tension: number;
   title: string;
   summary: string;
   reasonTags: string[];
@@ -429,7 +429,6 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
   const t = ctx.team(teamId);
   const temp = detectCoachTemperament(coach);
 
-  // 1. Loss streak points (4 losses puts coach on brink; 5 losses is a decisive walkout threshold)
   let lossStreakPts = 0;
   if (rec.lossStreak >= 6) lossStreakPts = 82;
   else if (rec.lossStreak === 5) lossStreakPts = 66;
@@ -437,17 +436,14 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
   else if (rec.lossStreak === 3) lossStreakPts = 24;
   else if (rec.lossStreak === 2) lossStreakPts = 10;
 
-  // 2. Winless streak surcharge when draws keep masking slump
   let winlessPts = 0;
   if (rec.lossStreak < 2 && rec.winlessStreak >= 8) winlessPts = 36;
   else if (rec.lossStreak < 2 && rec.winlessStreak >= 6) winlessPts = 22;
   else if (rec.lossStreak < 2 && rec.winlessStreak >= 4) winlessPts = 9;
   else if (rec.winlessStreak >= 7 && rec.lossStreak >= 2 && rec.lossStreak <= 3) winlessPts = 14;
 
-  // 3. Heavy defeats embarrassment residue
   const heavyLossPts = clamp(Math.round(rec.heavyLossPoints || 0), 0, 20);
 
-  // 4. Expectation gap from league standings
   const standing = resolveExpectationPos(ctx, teamId, t?.comp || "");
   rec.tablePos = standing.pos;
   rec.expectationPos = standing.expectPos;
@@ -485,7 +481,6 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
     }
   }
 
-  // 5. Dressing-room & player conflicts (can force resignation on full mutiny even without losing streak)
   const activeConflicts = (db.clubConflicts || []).filter((c: any) => c?.teamId === teamId && c.status === "active");
   const activeScandals = (db.clubScandals || []).filter((s: any) => s?.teamId === teamId && s.status === "active");
   const playerCoachList = activeConflicts.filter((cf: any) => cf.axis === "player_coach");
@@ -518,7 +513,6 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
     factors.push("Напряжённая атмосфера и конфликты в раздевалке подтачивают авторитет тренера");
   }
 
-  // 6. Coach <-> Director tension (can spark regardless of results)
   const cdConflicts = activeConflicts.filter((cf: any) => cf.axis === "coach_director");
   const hasCriticalDirectorClash = cdConflicts.some((cf: any) => cf.severity === "critical" || Number(cf.tension || 0) >= 78);
   let directorTensionPts = 0;
@@ -535,7 +529,6 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
     factors.push("Трещина в доверии с генеральным директором усиливает желание уйти самому");
   }
 
-  // 7. Squad sell-off / loss of key leaders without reinforcement
   const sellOffPts = clamp(Math.round(rec.sellOffPoints || 0), 0, 32);
   if (sellOffPts >= 18) {
     factors.push("Распродажа ключевых игроков состава лишила тренера опоры на поле");
@@ -543,7 +536,6 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
     factors.push("Уход важных футболистов без равноценной замены тревожит тренерский штаб");
   }
 
-  // 8. Emotional burnout / fatigue over long tenure or intense stress (can happen even with great GM trust)
   const burnoutPts = clamp(Math.round(rec.burnoutPoints || 0), 0, 30);
   if (burnoutPts >= 16) {
     factors.push("Накопилось эмоциональное выгорание и моральная усталость — тренер задумывается о паузе");
@@ -569,7 +561,6 @@ export function recomputeCoachPressure(ctx: ClubDramaContext, teamId: string): C
     100
   );
 
-  // Identify the strongest concrete driver for exit / brink messaging
   const driverCandidates: Array<{ key: ResignReasonCategory; score: number }> = [
     { key: "losing_streak", score: lossStreakPts },
     { key: "winless_slump", score: winlessPts },
@@ -772,7 +763,6 @@ function createScandalIfNeeded(
     message: sc.summary,
   });
 
-  // Gentle realistic hit to fan mood if explosive public leak
   if (sc.severity === "explosive" && db.clubFanRatings?.[params.teamId]) {
     const fr = db.clubFanRatings[params.teamId];
     if (typeof fr.fanPoints === "number") {
@@ -877,7 +867,6 @@ export function executeVoluntaryCoachResignation(
   }
   ctx.cancelStaffOffersFor?.(m.id, "Тренер сам подал в отставку и стал свободным агентом");
 
-  // Resolve any active coach_director conflict upon exit
   const nowIso = new Date().toISOString();
   for (const cf of db.clubConflicts as ClubConflictRecord[]) {
     if (cf.teamId === teamId && cf.status === "active" && cf.axis === "coach_director") {
@@ -1032,7 +1021,7 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
     if (!t) continue;
 
     const coach = resolveClubHeadCoach(ctx, tid);
-    if (!coach) continue; // vacant clubs don't evaluate coach resignation
+    if (!coach) continue;
 
     const pr = getOrInitCoachPressure(ctx, tid);
     if (!pr) continue;
@@ -1059,7 +1048,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
     const activeScandalsBefore = (db.clubScandals as ClubScandalRecord[]).filter(
       (s) => s.teamId === tid && s.status === "active"
     ).length;
-    // Gradual emotional fatigue on longer tenures (8+ matches), accelerated by club stress
     if (pr.matchesManaged >= 8) {
       const fatigueAdd =
         (pr.matchesManaged >= 15 ? 2.2 : pr.matchesManaged >= 12 ? 1.5 : 1.0) +
@@ -1068,7 +1056,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       pr.burnoutPoints = clamp(Number(pr.burnoutPoints || 0) + fatigueAdd, 0, 30);
     }
 
-    // 1. Update coach result streaks & heavy-loss shame residue
     if (resultChar === "W") {
       pr.lossStreak = 0;
       pr.winlessStreak = 0;
@@ -1084,7 +1071,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
         gd >= 2 ? -10 : -6,
         `Победа над «${oppName}» (${gf}:${ga})`
       );
-      // Cool active player_coach conflicts slightly on wins
       for (const cf of db.clubConflicts as ClubConflictRecord[]) {
         if (cf.teamId === tid && cf.status === "active") {
           cf.tension = clamp(cf.tension - 8, 10, 100);
@@ -1119,7 +1105,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       );
     }
 
-    // Track ultimatum progress if active
     let ultimatumFailed = false;
     let ultimatumPassed = false;
     if (pr.ultimatum?.active) {
@@ -1142,7 +1127,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       }
     }
 
-    // 2. Analyze match lineups & events for conflict triggers
     const dir = resolveDirectorIdentity(ctx.getRelationshipsCtx(), tid);
     const lineup = m.ctx?.lineup?.[side] || { starters: [], bench: [] };
     const starters = new Set<string>(Array.isArray(lineup.starters) ? lineup.starters : []);
@@ -1194,8 +1178,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       const pOvr = Number(p.ovr || p.rating || 0);
       const coachBond = Number(db.playerRelationships?.[p.id]?.coachBonds?.[coachKeyForRel]?.score ?? 50);
 
-      // A) Player <-> Coach trigger: unused sub during match, red card in defeat, or training/tactical friction in slump
-      // (Note: the GM picks the starting XI, while the head coach runs substitutions, tactics, training & discipline.)
       const unusedStarterOnBench = bench.has(p.id) && !usedIds.has(p.id) && (p.starter || fiery || pOvr >= 72);
       const gotRedInLoss = redCardPids.has(p.id) && resultChar === "L";
       const poorSlumpDay = resultChar === "L" && (pr.lossStreak >= 3 || gd <= -3) && (fiery || friction >= 38);
@@ -1230,7 +1212,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
         }
       }
 
-      // B1) Player <-> Director: GM chose this player as club favorite yet left them out of the starting XI repeatedly
       if (isFav && ((benchStreak >= 2 && resultChar !== "W") || benchStreak >= 3)) {
         recordDirectorBond(
           ctx.getRelationshipsCtx(),
@@ -1254,9 +1235,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
         if (pDirRes.openedNow) openedNewPlayerDirector = true;
       }
 
-      // B2) Coach <-> Director: GM interferes with sporting merit in the starting XI (works even on WINS!)
-      // - Case 1: GM starts a lower-rated favorite ahead of a noticeably stronger unused bench player (+3 OVR)
-      // - Case 2: GM keeps coach's trusted leader (coachBond >= 62) or drops a top starter (OVR >= 77) before a heavy defeat
       const forcedWeakerFavIntoXI =
         isFav &&
         starters.has(p.id) &&
@@ -1293,7 +1271,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
         });
       }
 
-      // C) Existing very low director bond + losing crisis triggers Player <-> Director tension
       const curDirScore = Number(db.playerRelationships?.[p.id]?.directorBonds?.[dir.directorKey]?.score ?? 50);
       if (curDirScore <= 36 && resultChar === "L" && pr.lossStreak >= 2) {
         const pDirRes = upsertConflict(ctx, {
@@ -1312,7 +1289,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       }
     }
 
-    // 2b. Non-results policy clash: thin squad / budget strain can spark Coach <-> Director friction even on wins!
     const shortBenchOrAusterity = Number(t.budget || 0) < 0 || (squad.length >= 11 && squad.length <= 15);
     if (resultChar === "W" && shortBenchOrAusterity && coachTemp.kind !== "pragmatic") {
       adjustCoachDirectorTrust(
@@ -1326,7 +1302,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       );
     }
 
-    // 3. Evaluate Coach <-> Director conflict when trust drops or tension spikes (regardless of W/D/L)
     const cdRel = getOrInitCoachDirectorRelation(ctx, tid);
     if (cdRel.trust <= 44 || cdRel.tension >= 56) {
       upsertConflict(ctx, {
@@ -1344,7 +1319,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       });
     }
 
-    // 4. Check for Dressing-Room Scandals when crisis conditions converge (also on tense draws / red-card wins / board rifts)
     const activeConflictsNow = (db.clubConflicts as ClubConflictRecord[]).filter(
       (c) => c.teamId === tid && c.status === "active"
     );
@@ -1445,7 +1419,6 @@ export function evaluateClubDramaAfterMatch(ctx: ClubDramaContext, f: any, m: an
       }
     }
 
-    // 5. Recompute exit readiness index and evaluate Resignation Brink / Voluntary Exit
     evaluateCoachExitOrBrink(ctx, tid, { ultimatumFailed, prevStatus: pr.status });
   }
 }
@@ -1717,7 +1690,6 @@ export function getClubDramaSnapshot(ctx: ClubDramaContext, teamId: string) {
     .filter((r) => r?.teamId === teamId)
     .slice(0, 8);
 
-  // Atmosphere stability 0..100 (100 = harmony, 0 = chaos)
   let penalty = 0;
   for (const cf of activeConflicts) {
     penalty += cf.severity === "critical" ? 16 : cf.severity === "open" ? 11 : 6;
@@ -1999,7 +1971,6 @@ export function handleCoachResignationResponse(
 
   if (action === "tactical_compromise") {
     adjustCoachDirectorTrust(ctx, teamId, 12, -20, "Компромисс руководства и тренера по игровой модели");
-    // Resolve active coach_director conflict if tension drops low enough
     const nowIso = new Date().toISOString();
     for (const cf of db.clubConflicts as ClubConflictRecord[]) {
       if (cf.teamId === teamId && cf.status === "active" && cf.axis === "coach_director") {
@@ -2143,7 +2114,6 @@ export function resolveClubConflictOrScandal(
     };
   }
 
-  // Scandal resolution
   const sc = (db.clubScandals as ClubScandalRecord[]).find(
     (s) => s.id === params.targetId && s.teamId === teamId && s.status === "active"
   );
@@ -2192,7 +2162,6 @@ export function resolveClubConflictOrScandal(
     }
     sc.resolutionLabel = "Введены жёсткие дисциплинарные меры";
   } else {
-    // mediate / tactical_compromise
     adjustCoachDirectorTrust(ctx, teamId, 10, -20, `Закрытая встреча погасила скандал «${sc.title}»`);
     for (const pid of sc.involvedPlayerIds) {
       const pm = (db.playerMorale[pid] ||= { coachFriction: 0 });

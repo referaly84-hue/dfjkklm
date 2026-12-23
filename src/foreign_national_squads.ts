@@ -237,7 +237,6 @@ export function buildPresetForeignPlayers(def: PresetNationalTeamDef, tid: strin
     if (young.length >= 18) {
       source = young;
     } else {
-      // Prioritize youngest players while preserving GK + full squad balance
       const gks = source.filter((p) => p.pos === "ВР").sort((a, b) => a.age - b.age).slice(0, 3);
       const gkSet = new Set(gks.map((p) => p.name));
       const others = source.filter((p) => !gkSet.has(p.name)).sort((a, b) => a.age - b.age);

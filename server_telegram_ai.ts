@@ -1,5 +1,3 @@
-// Telegram bot, AI queue/settings & portrait generation
-// Extracted from server.ts (51 top-level declarations, 22 routes).
 import type { Express } from "express";
 import type { ChannelRuleKey } from "./server_channels.ts";
 import { normalizeCoachReputation } from "./scripts/cleanup_staff_officials_core.mjs";
@@ -128,7 +126,7 @@ function getEnvGeminiKeys() {
       if (v) raw.push(...String(v).split(/[\n,;\s|]+/));
     }
   }
-  const seen = /* @__PURE__ */ new Set();
+  const seen =  new Set();
   const res = [];
   for (const s of raw) {
     const clean2 = String(s || "").trim();
@@ -150,7 +148,7 @@ function getGeminiKeysWithMeta() {
   const fileSet = new Set(fileRaw.map((x) => String(x || "").trim()).filter((x) => x && !x.includes("\u2022") && x.length > 10 && !/^MY_GEMINI_API_KEY$|^YOUR_GEMINI_API_KEY/i.test(x)));
   const envSet = new Set(getEnvGeminiKeys());
   const combined = [...fileSet, ...envSet];
-  const seen = /* @__PURE__ */ new Set();
+  const seen =  new Set();
   const out = [];
   for (const key of combined) {
     if (seen.has(key)) continue;
@@ -462,7 +460,6 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
   };
   const cooledFallback: Array<{ p: any; model: string; grounded: boolean; until: number }> = [];
 
-  // ───────── ЭТАП 1: GEMINI (проверка моделей цепочки → затем Mistral) ─────────
   if (gProvs.length && !isGeminiCircuitOpen(now)) {
     for (const modelCandidate of modelChain) {
       for (const p of gProvs) {
@@ -531,7 +528,6 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     }
   }
 
-  // ───────── ЭТАП 2: MISTRAL AI (ministral-14b-latest → после 3 ошибок → ministral-8b-latest → после 3 ошибок → OpenRouter) ─────────
   const tryMistralModel = async (targetModel: string, maxFailures: number) => {
     if (!mProvs.length || !targetModel) return null;
     let errorsOnModel = 0;
@@ -587,7 +583,6 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     }
   }
 
-  // ───────── ЭТАП 3: OPENROUTER ─────────
   for (const p of oProvs) {
     if (__srvCtx.getCooldownEntry(p.key, p.model, Date.now())) continue;
     hadAnyAttempt = true;
@@ -602,7 +597,6 @@ async function llm(sys: any, user: any, { json = true, schema = null as any, tas
     await __srvCtx.sleep(errObj.badJson ? 80 : 120);
   }
 
-  // ───────── АВАРИЙНАЯ ПОПЫТКА ПО ИСТЕЧЕНИИ ПАУЗЫ ЕСЛИ ВСЕ ПРОВАЙДЕРЫ НА ПАУЗЕ ─────────
   if (!hadAnyAttempt && cooledFallback.length) {
     cooledFallback.sort((a, b) => a.until - b.until);
     const cf = cooledFallback[0];
@@ -1531,19 +1525,19 @@ __srvCtx.app.post("/api/admin/telegram/test", __srvCtx.admin, async (req: any, r
       let hint = "";
       if (resp.status === 403 || desc.includes("not a member") || desc.includes("Forbidden") || desc.includes("administrator")) {
         hint = ` \u0411\u043E\u0442 @RPLVIRT_bot \u043D\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D \u0432 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u044B \u043A\u0430\u043D\u0430\u043B\u0430 ${chat}. \u041F\u0435\u0440\u0435\u0439\u0434\u0438\u0442\u0435 \u0432 Telegram, \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u0430\u043D\u0430\u043B ${chat} \u2192 \u0423\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043A\u0430\u043D\u0430\u043B\u043E\u043C \u2192 \u0410\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u044B \u2192 \u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u0430 \u2192 \u043D\u0430\u0439\u0434\u0438\u0442\u0435 @RPLVIRT_bot \u0438 \u0432\u044B\u0434\u0430\u0439\u0442\u0435 \u043F\u0440\u0430\u0432\u043E \xAB\u041F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u044F \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439\xBB.`;
-        tgLastStatus = { ok: false, status: 403, error: desc, at: (/* @__PURE__ */ new Date()).toISOString() };
+        tgLastStatus = { ok: false, status: 403, error: desc, at: ( new Date()).toISOString() };
       } else if (desc.includes("chat not found")) {
         hint = " \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0440\u0430\u0432\u0438\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F \u043A\u0430\u043D\u0430\u043B\u0430 \u0438 \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E \u0434\u043E\u0431\u0430\u0432\u044C\u0442\u0435 \u0431\u043E\u0442\u0430 \u0432 \u0430\u0434\u043C\u0438\u043D\u0438\u0441\u0442\u0440\u0430\u0442\u043E\u0440\u044B \u043A\u0430\u043D\u0430\u043B\u0430 \u0441 \u043F\u0440\u0430\u0432\u043E\u043C \u043F\u0443\u0431\u043B\u0438\u043A\u0430\u0446\u0438\u0438 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439.";
-        tgLastStatus = { ok: false, status: 400, error: desc, at: (/* @__PURE__ */ new Date()).toISOString() };
+        tgLastStatus = { ok: false, status: 400, error: desc, at: ( new Date()).toISOString() };
       } else if (desc.includes("Unauthorized") || desc.includes("Not Found")) {
         hint = " \u041F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0440\u0430\u0432\u0438\u043B\u044C\u043D\u043E\u0441\u0442\u044C \u0442\u043E\u043A\u0435\u043D\u0430 \u0431\u043E\u0442\u0430 Telegram.";
-        tgLastStatus = { ok: false, status: 401, error: desc, at: (/* @__PURE__ */ new Date()).toISOString() };
+        tgLastStatus = { ok: false, status: 401, error: desc, at: ( new Date()).toISOString() };
       } else if (desc.includes("can't parse entities")) {
         hint = " \u041E\u0448\u0438\u0431\u043A\u0430 \u043F\u0430\u0440\u0441\u0438\u043D\u0433\u0430 \u0440\u0430\u0437\u043C\u0435\u0442\u043A\u0438.";
       }
       return __srvCtx.fail(res, `\u041E\u0448\u0438\u0431\u043A\u0430 Telegram: ${desc}.${hint}`);
     }
-    tgLastStatus = { ok: true, at: (/* @__PURE__ */ new Date()).toISOString() };
+    tgLastStatus = { ok: true, at: ( new Date()).toISOString() };
     return res.json({ ok: 1, message: `\u0422\u0435\u0441\u0442\u043E\u0432\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0443\u0441\u043F\u0435\u0448\u043D\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u0435\u043D\u043E \u0432 Telegram-\u043A\u0430\u043D\u0430\u043B ${chat}!` });
   } catch (err: any) {
     return __srvCtx.fail(res, `\u0421\u0435\u0442\u0435\u0432\u0430\u044F \u043E\u0448\u0438\u0431\u043A\u0430 \u043F\u0440\u0438 \u043E\u0442\u043F\u0440\u0430\u0432\u043A\u0435 \u0432 Telegram: ${err.message}`);
@@ -3282,7 +3276,7 @@ function applyPortrait(p: any, c: any) {
   if (typeof c.otherNationalTeam === "string") p.otherNationalTeam = c.otherNationalTeam.trim();
   p.verified = true;
   delete p.portraitNotFound;
-  p.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+  p.updatedAt = ( new Date()).toISOString();
   return true;
 }
 async function portraitBatch(list: any, strongGround = false) {
@@ -3340,7 +3334,7 @@ __srvCtx.app.post("/api/admin/players/portraits-all", __srvCtx.admin, (req: any,
   const teamId = String(req.body.teamId || "");
   if (teamId && !__srvCtx.team(teamId)) return __srvCtx.fail(res, "\u041A\u043B\u0443\u0431 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D");
   let list = teamId ? __srvCtx.squadOf(teamId) : [...__srvCtx.db.players];
-  if (teamId) list = [.../* @__PURE__ */ new Set([...list, ...__srvCtx.db.players.filter((p: any) => p.teamId === teamId)])];
+  if (teamId) list = [... new Set([...list, ...__srvCtx.db.players.filter((p: any) => p.teamId === teamId)])];
   if (req.body.onlyEmpty) list = list.filter((p: any) => !p.verified);
   if (!list.length) return __srvCtx.fail(res, req.body.onlyEmpty ? "\u0423 \u0432\u0441\u0435\u0445 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0445 \u0438\u0433\u0440\u043E\u043A\u043E\u0432 \u043F\u043E\u0440\u0442\u0440\u0435\u0442 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C" : "\u041D\u0435\u0442 \u0438\u0433\u0440\u043E\u043A\u043E\u0432 \u0434\u043B\u044F \u043E\u0431\u0440\u0430\u0431\u043E\u0442\u043A\u0438");
   Object.assign(__srvCtx.portraitJob, { running: true, cancel: false, total: list.length, done: 0, updated: 0, notFound: 0, failed: 0, error: "", scope: teamId ? __srvCtx.tn(teamId) : "\u0432\u0441\u044F \u0431\u0430\u0437\u0430", startedAt: Date.now(), finishedAt: 0 });
@@ -3500,7 +3494,7 @@ function applyStaffPortrait(m: any, c: any) {
   m.pending = false;
   m.verified = true;
   delete m.portraitStatus;
-  m.portraitAt = (/* @__PURE__ */ new Date()).toISOString();
+  m.portraitAt = ( new Date()).toISOString();
   m.updatedAt = m.portraitAt;
   return true;
 }
@@ -3528,7 +3522,7 @@ __srvCtx.app.post("/api/admin/staff/portrait", __srvCtx.admin, async (req: any, 
       m.pending = false;
       m.verified = false;
       m.portraitStatus = "not_found";
-      m.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+      m.updatedAt = ( new Date()).toISOString();
       __srvCtx.save("staff");
       return __srvCtx.fail(res, "\u0421\u043F\u0435\u0446\u0438\u0430\u043B\u0438\u0441\u0442 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D \u0432 \u0440\u0435\u0430\u043B\u044C\u043D\u044B\u0445 \u0434\u0430\u043D\u043D\u044B\u0445 \u2014 \u0437\u0430\u0433\u043B\u0443\u0448\u043A\u0430 \u043D\u0435 \u0441\u043E\u0437\u0434\u0430\u0432\u0430\u043B\u0430\u0441\u044C, \u0437\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u043F\u0440\u043E\u0444\u0438\u043B\u044C \u0432\u0440\u0443\u0447\u043D\u0443\u044E", 404);
     }
@@ -3554,7 +3548,7 @@ __srvCtx.app.post("/api/admin/staff/portraits-all", __srvCtx.admin, async (req: 
         m.pending = false;
         m.verified = false;
         m.portraitStatus = "not_found";
-        m.updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+        m.updatedAt = ( new Date()).toISOString();
         notFound++;
       }
     } catch {

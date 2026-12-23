@@ -1,5 +1,3 @@
-/* Модуль КДК РФС: штрафы клубов (болельщики, Фэйр-плэй, неявки, дисциплина) и таблица Фэйр-плэй лиги */
-
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {

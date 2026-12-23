@@ -86,9 +86,9 @@ export interface ClubSeasonGoalsRecord {
   penaltyBaseEur: number;
   floorBudgetEur: number;
   zeroGoalsCutEur: number;
-  zeroGoalsCutPct: number; // 50%
+  zeroGoalsCutPct: number;
   zeroBonusCutEur: number;
-  zeroBonusCutPct: number; // 15%
+  zeroBonusCutPct: number;
   goals: BoardGoalItem[];
   bonusGoals: BonusChallengeItem[];
   createdAt: string;
@@ -299,7 +299,6 @@ function ensureBonusPool(db: any): BonusChallengePoolTemplate[] {
   if (!Array.isArray(db.boardGoalsPool) || db.boardGoalsPool.length === 0) {
     db.boardGoalsPool = DEFAULT_BONUS_POOL.map((x) => ({ ...x, tiers: [...x.tiers] }));
   } else {
-    // Sync any newly added templates without removing admin customizations
     const have = new Set(db.boardGoalsPool.map((x: any) => x?.key));
     for (const tpl of DEFAULT_BONUS_POOL) {
       if (!have.has(tpl.key)) db.boardGoalsPool.push({ ...tpl, tiers: [...tpl.tiers] });
@@ -350,7 +349,7 @@ function resolveClubTier(db: any, t: any, getInitialBudgetForTeam: (t: any) => n
 }
 
 function getSymbolicBonusReward(leagueGroup: ReturnType<typeof getLeagueGroup>, tier: ClubGoalTier, seed: number): number {
-  const jitter = (seed % 3); // 0, 1, 2
+  const jitter = (seed % 3);
   if (leagueGroup === "rpl") {
     if (tier === "top") return [40_000, 55_000, 70_000][jitter];
     if (tier === "mid") return [20_000, 30_000, 40_000][jitter];
@@ -570,7 +569,6 @@ function pickRotatingBonusChallenges(
   const pool = ensureBonusPool(db).filter((tpl) => tpl.active && (!tpl.tiers?.length || tpl.tiers.includes(tier)));
   const allSeasons = db.boardGoals && typeof db.boardGoals === "object" ? db.boardGoals : {};
 
-  // Collect keys already used by THIS club in previous seasons (avoid repeating next season!)
   const clubPrevKeys = new Set<string>();
   for (const [sKey, bucket] of Object.entries<any>(allSeasons)) {
     if (sKey === season) continue;
@@ -580,7 +578,6 @@ function pickRotatingBonusChallenges(
     }
   }
 
-  // Count how many times each key is already used across the same league THIS season (so clubs get varied challenges!)
   const leagueUsage: Record<string, number> = {};
   const curBucket = allSeasons[season] || {};
   for (const [tid, rec] of Object.entries<any>(curBucket)) {
@@ -590,14 +587,12 @@ function pickRotatingBonusChallenges(
     }
   }
 
-  // Check if club actually has any derby fixtures in the season
   const hasDerby = seasonFxList.some((f: any) => f?.derby && (f.home === t.id || f.away === t.id));
   const candidates = pool.filter((tpl) => {
     if (tpl.key === "derby_unbeaten" && !hasDerby) return false;
     return true;
   });
 
-  // Sort deterministically by: not used by this club last season, lowest usage in league this season, deterministic hash
   const scored = candidates.map((tpl) => {
     const usedPrev = clubPrevKeys.has(tpl.key) ? 1 : 0;
     const usedLeague = leagueUsage[tpl.key] || 0;
@@ -611,7 +606,6 @@ function pickRotatingBonusChallenges(
     a.rnd - b.rnd
   );
 
-  // Pick diverse categories first (avoid 2 from same categoryTag if possible)
   const picked: BonusChallengePoolTemplate[] = [];
   const usedTags = new Set<string>();
   for (const item of scored) {
@@ -645,7 +639,6 @@ function buildPresetGoals(
   const refBudget = penaltyBaseEur;
   const nowIso = new Date().toISOString();
 
-  // Calibrated modest rewards per league & club tier
   let leagueTarget = Math.min(teamCount, 8);
   let leagueReward = 150_000;
   let cupTargetStage = 2;
@@ -867,7 +860,6 @@ function ensureClubRecord(
     bucket[teamId] = rec;
     changed = true;
   } else {
-    // Seamless migration for records created before bonusGoals + 50%/15% floor rule
     const { floorBudgetEur, penaltyBaseEur, zeroGoalsCutEur, zeroBonusCutEur } = computePenaltyBase(
       t,
       rec.startBudget ?? Number(t.budget || 0),
@@ -1244,7 +1236,6 @@ export function evaluateClubBoardGoals(
   const leagueDone = leagueFixtures.length > 0 && leagueFixtures.every((f: any) => f.status === "done");
   const seasonProgressPct = leagueTotalExpected > 0 ? Math.min(100, Math.round((played / leagueTotalExpected) * 100)) : 0;
 
-  // Compute detailed metrics for bonus challenges from real fixtures
   let homeLosses = 0;
   let homePlayed = 0;
   let cleanSheets = 0;
@@ -1362,7 +1353,6 @@ export function evaluateClubBoardGoals(
         earnedEur: status === "completed" ? g.rewardEur : 0,
       };
     }
-    // fair_play
     const targetFp = Math.max(0, Number(g.targetValue ?? 86));
     const maxFines = Math.max(0, Number(g.targetExtra ?? 3));
     const okFp = fpScore >= targetFp && finesCount <= maxFines;
@@ -1433,7 +1423,6 @@ export function evaluateClubBoardGoals(
   const projectedExtraBonusEur = projectedExtraPassed.reduce((s, x) => s + x.rewardEur, 0);
   const projectedBonusEur = projectedMainBonusEur + projectedExtraBonusEur;
 
-  // Strict penalty rules: 0 main -> -50% of penaltyBaseEur; 0 bonus -> -15% of penaltyBaseEur
   const projectedMainCutEur = projectedMainPassed.length === 0 ? rec.zeroGoalsCutEur : 0;
   const projectedExtraCutEur = bonusTotalGoals > 0 && projectedExtraPassed.length === 0 ? rec.zeroBonusCutEur : 0;
   const projectedCutEur = projectedMainCutEur + projectedExtraCutEur;

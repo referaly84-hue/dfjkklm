@@ -57,7 +57,6 @@ import {
 import { SEASON_PRIZES, computePredictionLeaderboard } from './predictions_national_logic.ts';
 
 export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
-  // ─── Adsgram SDK Fallback Proxy & Config ─────────────────────────────────────
   let cachedAdsgramSdkJs = '';
   let cachedAdsgramSdkAt = 0;
   let adsgramSdkFetchInFlight: Promise<string> | null = null;
@@ -96,7 +95,6 @@ export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
     return adsgramSdkFetchInFlight;
   }
 
-  // Pre-warm SDK cache only when background workers explicitly start them
   registerAdsSdkWarmupRef(getCachedAdsgramSdk);
 
   app.get('/api/ads/sdk.js', async (_req, res) => {
@@ -683,7 +681,6 @@ export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
     if (db.settings?.requireAdsgramS2S && !s.blockId.toLowerCase().startsWith('int-')) {
       let s2sOk = !!s.s2sConfirmed || consumeSdkS2SReward(s.tgId, s.blockId, s.startedAt);
       if (!s2sOk && s.tgId) {
-        // Adsgram sends the Reward URL GET request after client reward fires; wait briefly for callback delivery.
         for (let attempt = 0; attempt < 12 && !s2sOk; attempt++) {
           await new Promise((r) => setTimeout(r, 250));
           s2sOk = !!s.s2sConfirmed || consumeSdkS2SReward(s.tgId, s.blockId, s.startedAt);
@@ -809,8 +806,6 @@ export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
   app.get('/api/ads/sdk-reward', handleSdkS2SReward);
   app.post('/api/ads/sdk-reward', handleSdkS2SReward);
 
-  // ─── Club Sponsors & RFS Bonus ────────────────────────────────────────────────
-  // ─── Товарищеский матч со сборной: засчитать просмотр рекламы (100 просмотров на заявку) ───
   app.post('/api/club/friendly/national/ad-credit', ctx.needClub, (req: any, res) => {
     const db = ctx.getDb();
     const blockKey = String(req.body?.blockKey || '').trim();
@@ -978,7 +973,6 @@ export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
     });
   });
 
-  // ─── Telegram WebApp Auto-Auth & Owner/Spectator Profiles ─────────────────────
   app.post('/api/auth/telegram', (req: any, res) => {
     const db = ctx.getDb();
     const parsed = verifyAndParseTelegramAuth(db, req.body?.initData, req.body?.user, req.headers, ctx.getTgBotToken?.());
@@ -999,7 +993,6 @@ export function registerAdsCoreRoutes(app: Express, ctx: AdServerContext) {
       };
     }
 
-    // Determine club link before creating any duplicate spectator profile
     db.telegramClubLinks ||= {};
     let activeTeamId: string | null = null;
     let clubProf: any = null;

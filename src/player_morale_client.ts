@@ -1,5 +1,3 @@
-/* Настроение футболистов и личные разговоры с игроками (1 раз за ТО, Adsgram #62767 с кликом, пауза 3 мин) */
-
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 declare global {
   interface Window {
@@ -566,7 +564,6 @@ export function openPlayerTalkModal(opts: {
             status.cooldown = adRes.cooldown;
             syncGlobalCooldown(adRes.cooldown);
           } else {
-            // Sync refreshed cooldown if client hit no-click / skip lock
             try {
               const qs2 = new URLSearchParams({ playerId: p.id, ...(tid ? { teamId: tid } : {}) });
               const refreshed = await api(`/club/player-talk/status?${qs2.toString()}`);

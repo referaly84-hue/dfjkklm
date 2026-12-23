@@ -1,4 +1,3 @@
-/* Клиентский модуль: статистика платформы для админа, управление запуском «Итогов» и интерактивные Stories (год / зима / весна / лето / осень) */
 import { setHtml } from "./safe_dom.ts";
 export {};
 
@@ -470,7 +469,6 @@ function buildParticlesHtml(periodId: PeriodId): string {
   return parts.join("");
 }
 
-/* ───────────────────── 1. АДМИН: ДАШБОРД СТАТИСТИКИ + ЗАПУСК ИТОГОВ ───────────────────── */
 async function renderAdminPlatformStatsTab(host: HTMLElement, helpers: AnalyticsHelpers) {
   ensureStyles();
   const { api, e, toast, onConfigChanged } = helpers;
@@ -899,7 +897,6 @@ async function renderAdminPlatformStatsTab(host: HTMLElement, helpers: Analytics
   }
 }
 
-/* ───────────────────── 2. ГЕНЕРАЦИЯ PNG-ОТКРЫТКИ С СЕЗОННЫМ ФОНОМ ───────────────────── */
 function loadImageSafe(src: string): Promise<HTMLImageElement | null> {
   return new Promise((resolve) => {
     const img = new Image();
@@ -922,14 +919,12 @@ async function drawWrappedCardPng(data: any): Promise<Blob | null> {
     const c = cv.getContext("2d");
     if (!c) return null;
 
-    // Base gradient
     const bg = c.createLinearGradient(0, 0, W, H);
     bg.addColorStop(0, "#061910");
     bg.addColorStop(1, "#123e2a");
     c.fillStyle = bg;
     c.fillRect(0, 0, W, H);
 
-    // Seasonal photo backdrop
     const bgImg = await loadImageSafe(PERIOD_BG[periodId]);
     if (bgImg) {
       const ratio = Math.max(W / bgImg.width, H / bgImg.height);
@@ -938,7 +933,6 @@ async function drawWrappedCardPng(data: any): Promise<Blob | null> {
       c.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
     }
 
-    // Scrim for sharp legibility
     const scrim = c.createLinearGradient(0, 0, 0, H);
     scrim.addColorStop(0, "rgba(5,16,11,0.88)");
     scrim.addColorStop(0.45, "rgba(5,16,11,0.58)");
@@ -956,7 +950,6 @@ async function drawWrappedCardPng(data: any): Promise<Blob | null> {
       c.closePath();
     };
 
-    // Thin editorial frame
     c.strokeStyle = "rgba(255,255,255,0.22)";
     c.lineWidth = 3;
     c.strokeRect(48, 48, W - 96, H - 96);
@@ -1035,7 +1028,6 @@ async function drawWrappedCardPng(data: any): Promise<Blob | null> {
   }
 }
 
-/* ───────────────────── 3. ПОЛЬЗОВАТЕЛЬ: ИНТЕРАКТИВНЫЕ STORIES ───────────────────── */
 async function renderWrappedPage(
   app: HTMLElement,
   helpers: AnalyticsHelpers,
@@ -1065,7 +1057,6 @@ async function renderWrappedPage(
     return;
   }
 
-  // Hidden teaser screen for regular users
   if (data.hidden) {
     const pid: PeriodId = (data.config?.activePeriod || "year") as PeriodId;
     setHtml(app, `
@@ -1097,7 +1088,6 @@ async function renderWrappedPage(
   type Slide = { label: string; html: string };
   const slides: Slide[] = [];
 
-  // 1. Cover
   slides.push({
     label: data.period?.title || "Итоги",
     html: `
@@ -1117,7 +1107,6 @@ async function renderWrappedPage(
   });
 
   if (club) {
-    // 2. Pulse & Form
     const totalRes = Math.max(1, club.homeWins + club.awayWins);
     const homePct = Math.round((club.homeWins / totalRes) * 100);
     const formList: any[] = Array.isArray(club.formRecent) ? club.formRecent : [];
@@ -1148,7 +1137,6 @@ async function renderWrappedPage(
       `,
     });
 
-    // 3. Monthly Timeline
     const ms: any[] = Array.isArray(club.monthlySeries) ? club.monthlySeries : [];
     const maxPts = Math.max(1, ...ms.map((m) => Number(m.pts || 0)));
     slides.push({
@@ -1175,7 +1163,6 @@ async function renderWrappedPage(
       `,
     });
 
-    // 4. Heroes & Top Matches
     const scorers: any[] = Array.isArray(club.topScorers) ? club.topScorers : [];
     const rated: any[] = Array.isArray(club.topRated) ? club.topRated : [];
     slides.push({
@@ -1201,7 +1188,6 @@ async function renderWrappedPage(
       `,
     });
 
-    // 5. Rivalries & Character
     slides.push({
       label: "Соперники и характер",
       html: `
@@ -1233,7 +1219,6 @@ async function renderWrappedPage(
     });
   }
 
-  // 6. Management & Achievements
   slides.push({
     label: "Стиль и награды",
     html: `
@@ -1256,7 +1241,6 @@ async function renderWrappedPage(
     `,
   });
 
-  // 7. Predictions
   slides.push({
     label: "Лига прогнозов",
     html: `
@@ -1278,7 +1262,6 @@ async function renderWrappedPage(
     `,
   });
 
-  // 8. Interactive Reveal (Archetype!)
   slides.push({
     label: "Ваш титул",
     html: `
@@ -1291,7 +1274,6 @@ async function renderWrappedPage(
     `,
   });
 
-  // 9. Share Poster
   slides.push({
     label: "Финальная открытка",
     html: `
@@ -1350,7 +1332,6 @@ async function renderWrappedPage(
   const scheduleNext = () => {
     stopTimer();
     if (!playing || idx >= slides.length - 1) return;
-    // Pause auto-advance on the interactive reveal slide until tapped
     if (slides[idx].label === "Ваш титул" && !isTitleRevealed) return;
     timerId = setTimeout(() => {
       if (!app.isConnected) return;
@@ -1468,11 +1449,9 @@ async function renderWrappedPage(
       </div>
     `);
 
-    // Animate numbers on active slide
     const bodyEl = app.querySelector("#wr_body") as HTMLElement | null;
     if (bodyEl) animateCountUps(bodyEl);
 
-    // Reveal interaction on slide 8
     const revealCard = app.querySelector("#wr_reveal_card") as HTMLElement | null;
     if (revealCard) {
       const doReveal = () => {
@@ -1543,7 +1522,6 @@ async function renderWrappedPage(
       };
     }
 
-    // Swipe & hold-to-pause on mobile
     const stage = app.querySelector("#wr_stage") as HTMLElement | null;
     if (stage) {
       let sx = 0;

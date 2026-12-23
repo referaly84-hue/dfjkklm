@@ -1,8 +1,3 @@
-// Coach/player speech personas, MOTM/halftime/fallback/AI interviews & round/month awards
-// Extracted from server.ts (40 top-level statements).
-
-
-
 export function registerInterviewsAwardsModule(__srvCtx: any) {
   Object.defineProperties(__srvCtx, {
     assembleMatchInterviewsFromParts: { enumerable: true, configurable: true, get: () => assembleMatchInterviewsFromParts },
@@ -468,7 +463,6 @@ function ensureDistinctHalftimeSides(ht: any, fallbackHt?: any) {
     if (replacement) {
       nextAwayQa.push({ ...replacement });
     } else if (awayQa.length > 1) {
-      // Keep non-colliding AI items without injecting hardcoded template prose
       continue;
     } else {
       nextAwayQa.push(item);
@@ -1323,16 +1317,14 @@ function collectRoundAwardsData(round: any, comp: any, fixtures: any[], matchesM
       const myVal = side === "home" ? hValM : aValM;
       const oppVal = side === "home" ? aValM : hValM;
 
-      // Контекстная оценка даже для запасного расчёта: учитывает сенсационность и силу соперника,
-      // а не разгром аутсайдера 4:0.
       const gd = gf - ga;
       const cappedGd = gd > 0 ? (Math.min(2, gd) * 0.35 + Math.max(0, gd - 2) * 0.08) : gd * 0.35;
       let upsetBonus = 0;
       if (gf > ga && myRank && oppRank) {
-        const rankDiff = myRank - oppRank; // > 0 если более низкая команда обыграла более высокую
+        const rankDiff = myRank - oppRank;
         if (rankDiff >= 3) upsetBonus += Math.min(2.6, (rankDiff / totalTeamsInTable) * 2.8);
-        else if (oppRank <= 3 && myRank <= 4) upsetBonus += 1.1; // топ-матч лидеров
-        else if (rankDiff <= -6) upsetBonus -= 0.7; // предсказуемая победа фаворита над аутсайдером
+        else if (oppRank <= 3 && myRank <= 4) upsetBonus += 1.1;
+        else if (rankDiff <= -6) upsetBonus -= 0.7;
       } else if (gf > ga && oppVal > myVal * 1.45) {
         upsetBonus += 1.2;
       }
@@ -1466,13 +1458,11 @@ function selectRoundCandidatesForAi(all: any[], maxCount = 115): any[] {
     const id = String(p?.pid || p?.playerId || "");
     if (id && !picked.has(id)) picked.set(id, p);
   };
-  // 1. Все авторы голов и ассистов, а также вратари с >= 45 мин
   for (const p of all) {
     if ((p.g || 0) > 0 || (p.a || 0) > 0 || (awardPosBucket(p.pos) === "gk" && (p.min || 0) >= 45)) {
       add(p);
     }
   }
-  // 2. По лучшим игрокам каждой команды и каждой линии
   const byTeam = new Map<string, any[]>();
   for (const p of all) {
     const k = String(p.teamId || p.team || "");
@@ -1608,7 +1598,6 @@ ${playerLines.join("\n")}`;
         __srvCtx.llmJSON(sysPrompt, userPrompt, { task: "round-awards-ai", temp: 0.45, max: 5200 })
       );
 
-      // 1. Валидация тренера тура
       const validTeamIds = new Set<string>([...data.coachScores.keys()].map(String));
       let chosenTid = String(raw?.coachOfRound?.teamId || raw?.coachOfRound?.tid || "").trim();
       if (!validTeamIds.has(chosenTid)) {
@@ -1623,7 +1612,6 @@ ${playerLines.join("\n")}`;
       }
       const coachReason = stripOuterQuotes(String(raw?.coachOfRound?.reason || "")).slice(0, 340).trim();
 
-      // 2. Валидация сборной тура (ровно 11 уникальных игроков, 1 ВР + 10 полевых)
       const VALID_SLOTS = new Set(["ВР", "ЛЗ", "ЦЗ", "ПЗ", "ОП", "ЦП", "АП", "ЛП", "ПП", "ЛВ", "ЦФ", "ПВ"]);
       const rawStarters = Array.isArray(raw?.starters) ? raw.starters : [];
       const validatedStarters: Array<{ playerId: string; slotPos: string; reason: string }> = [];
@@ -1665,7 +1653,6 @@ ${playerLines.join("\n")}`;
         throw new Error(`Нейросеть вернула неполный состав сборной тура (${validatedStarters.length}/${expectedCount}).`);
       }
 
-      // Определяем схему по фактическим линиям на поле
       const defCount = validatedStarters.filter((s) => awardPosBucket(s.slotPos) === "def").length;
       const midCount = validatedStarters.filter((s) => awardPosBucket(s.slotPos) === "mid").length;
       const fwdCount = validatedStarters.filter((s) => awardPosBucket(s.slotPos) === "fwd").length;
@@ -1680,7 +1667,6 @@ ${playerLines.join("\n")}`;
         formation = computedFm;
       }
 
-      // 3. Валидация игрока тура
       const bpObj = resolvePlayerByIdOrName(String(raw?.bestPlayer?.playerId || raw?.bestPlayer?.pid || "").trim(), raw?.bestPlayer?.name);
       if (!bpObj) {
         throw new Error("Нейросеть не указала корректного лучшего игрока тура.");

@@ -436,7 +436,6 @@ function makeTestHarness() {
     res.status(500).json({ ok: 0, error: String(err?.message || err) });
   });
 
-  // Also test world_db saveNow guard cleanly on an isolated context
   const worldSrv: any = {
     __dirname: "/tmp/vrpl-should-never-be-written",
     db: { _savedAt: 100, teams: [{ id: "t1" }] },
@@ -539,7 +538,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
     assert.equal(res.currentUpdatedAt, 9999);
     assert.equal(fakePg.events.includes("ROLLBACK"), true);
     assert.equal(fakePg.events.includes("COMMIT"), false);
-    // Crucial: first key MUST NOT have been committed!
     assert.deepEqual(fakePg.tables.lineups.get("fx1:t1:home"), { starters: ["p1"], updatedAt: 1000 });
     assert.deepEqual(fakePg.tables.lineups.get("fx1:t1:away"), { starters: ["p2"], updatedAt: 9999 });
     assert.equal(srv.lastSynced.get("lineups")?.has("fx1:t1:home") || false, false);
@@ -619,7 +617,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
         expectedUpdatedAt: 0,
       };
 
-      // 1. Response must NOT resolve while COMMIT is still pending
       let releaseCommit!: () => void;
       const gate = new Promise<void>((r) => { releaseCommit = r; });
       let commitStartedResolve!: () => void;
@@ -650,7 +647,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(counts().saveCalls, 0, "Must not use delayed save()");
       assert.equal(counts().pgQueueCalls, 0, "Must not queue full-DB pgQueueState()");
 
-      // 2. Stale version from second tab returns 409 Conflict and preserves saved data
       fakePg.setCommitGate(null, null);
       const conflictResp = await fetch(`${base}/api/club/lineup`, {
         method: "POST",
@@ -662,7 +658,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(conflictBody.conflict, true);
       assert.equal(db.lineups["fx1:t1"].tactics, "Высокий прессинг");
 
-      // 3. PG failure during COMMIT returns 503 and rolls back in-memory mutations
       const prevUpdatedAt = okBody.updatedAt;
       fakePg.setFailOn(/COMMIT/);
       const failResp = await fetch(`${base}/api/club/lineup`, {
@@ -675,7 +670,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(db.tactics.t1.updatedAt, prevUpdatedAt, "In-memory tactics must roll back");
       assert.ok(dbErrors.some((e) => e.label.includes("pgCommitLineupTx")));
 
-      // 4. pgRequired && !pgActive rejects immediately with 503
       fakePg.setFailOn(null);
       srv.pgActive = false;
       const downResp = await fetch(`${base}/api/club/lineup`, {
@@ -700,7 +694,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
 
     const { server, base } = await startServer(app);
     try {
-      // Successful login persists session into PG before returning token
       const loginOk = await fetch(`${base}/api/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -711,7 +704,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.ok(loginData.token);
       assert.ok(fakePg.tables.sessions.has(loginData.token));
 
-      // Failing PG save on login returns 503 and does NOT leak session into memory
       fakePg.setFailOn(/INSERT INTO sessions/i);
       const beforeSessions = Object.keys(db.sessions).length;
       const loginFail = await fetch(`${base}/api/login`, {
@@ -722,7 +714,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(loginFail.status, 503);
       assert.equal(Object.keys(db.sessions).length, beforeSessions);
 
-      // Failing PG delete on logout returns 503 and keeps session in memory
       fakePg.setFailOn(/DELETE FROM sessions/i);
       const logoutFail = await fetch(`${base}/api/logout`, {
         method: "POST",
@@ -731,7 +722,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(logoutFail.status, 503);
       assert.ok(db.sessions[loginData.token]);
 
-      // Successful logout deletes from both PG and memory
       fakePg.setFailOn(null);
       const logoutOk = await fetch(`${base}/api/logout`, {
         method: "POST",
@@ -741,7 +731,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(fakePg.tables.sessions.has(loginData.token), false);
       assert.equal(db.sessions[loginData.token], undefined);
 
-      // pgRequired && !pgActive throws in direct helpers
       srv.pgActive = false;
       await assert.rejects(() => srv.pgSaveSession("tokX", { role: "club" }), /PostgreSQL недоступен/);
       await assert.rejects(() => srv.pgDeleteSession("tokX"), /PostgreSQL недоступен/);
@@ -841,7 +830,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
 
     const { server, base } = await startServer(app);
     try {
-      // 1. DRY-RUN with full preview items leaves DB and memory untouched
       const dryRes = await fetch(`${base}/api/admin/database/cleanup-player-templates`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -861,7 +849,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(fakePg.tables.players.get("pb1").data.form, "[object Object]");
       assert.equal(db.players[0].form, "[object Object]");
 
-      // 1b. Category filter (reasons) returns only matching players
       const reasonRes = await fetch(`${base}/api/admin/database/cleanup-player-templates`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -873,7 +860,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(reasonBody.items[0].id, "pb1");
       assert.deepEqual(reasonBody.items[0].changes, ["form:broken_object"]);
 
-      // 1c. Empty selectedIds on apply is rejected with 400 (no blind apply)
       const emptySelRes = await fetch(`${base}/api/admin/database/cleanup-player-templates`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -881,7 +867,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       });
       assert.equal(emptySelRes.status, 400);
 
-      // 2. Failing COMMIT rolls back and leaves DB & memory untouched
       fakePg.setFailOn(/COMMIT/);
       const failRes = await fetch(`${base}/api/admin/database/cleanup-player-templates`, {
         method: "POST",
@@ -893,7 +878,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(fakePg.tables.players.get("pb1").data.form, "[object Object]");
       assert.equal(db.players[0].form, "[object Object]");
 
-      // 3. SELECTIVE APPLY updates ONLY selected pb1 with form:broken_object, leaving ps1/pl1/pb1.style untouched
       fakePg.setFailOn(null);
       const applyRes = await fetch(`${base}/api/admin/database/cleanup-player-templates`, {
         method: "POST",
@@ -918,7 +902,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.notEqual(srv.lastSynced.get("players").get("pb1").h, "old0");
       assert.equal(fakePg.stats().activeClients, 0);
 
-      // 4. pgRequired && !pgActive returns 503
       srv.pgActive = false;
       const downRes = await fetch(`${base}/api/admin/database/cleanup-player-templates`, {
         method: "POST",
@@ -1003,7 +986,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
 
     const { server, base } = await startServer(app);
     try {
-      // 1. Default dry-run detects staff reputation/style, missing head (skipping coachVacant), referee trim/placeholder, assistant placeholder (city NOT changed by default)
       const dryRes = await fetch(`${base}/api/admin/database/cleanup-staff-officials`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1024,7 +1006,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(dryBody.items.some((x: any) => x.id === "staff_tv_head"), false, "coachVacant team must be skipped");
       assert.equal(fakePg.tables.staff.get("st_str").data.reputation, "Национальная");
 
-      // 2. Empty selectedKeys on apply -> 400
       const emptyRes = await fetch(`${base}/api/admin/database/cleanup-staff-officials`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1032,7 +1013,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       });
       assert.equal(emptyRes.status, 400);
 
-      // 3. Failed COMMIT -> ROLLBACK + 503 + DB & memory untouched
       fakePg.setFailOn(/COMMIT/);
       const failRes = await fetch(`${base}/api/admin/database/cleanup-staff-officials`, {
         method: "POST",
@@ -1044,7 +1024,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(fakePg.tables.staff.get("st_str").data.reputation, "Национальная");
       assert.equal(db.staff[0].reputation, "Национальная");
 
-      // 4. Selective apply updates chosen rows + inserts missing head coach + creates backup tables + updates lastSynced
       fakePg.setFailOn(null);
       const applyRes = await fetch(`${base}/api/admin/database/cleanup-staff-officials`, {
         method: "POST",
@@ -1074,7 +1053,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(isPlaceholderOfficialBio(fakePg.tables.assistants.get("asst_1").data.bio), false);
       assert.equal(fakePg.tables.assistants.get("asst_1").data.city, "", "City must stay empty when opt-in disabled");
 
-      // Memory & incremental sync updated immediately
       assert.equal(db.staff.find((x: any) => x.id === "st_str").reputation, 72);
       assert.ok(db.staff.some((x: any) => x.id === "staff_t2_head"));
       assert.notEqual(srv.lastSynced.get("staff").get("st_str").h, "old_st");
@@ -1083,7 +1061,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.notEqual(srv.lastSynced.get("assistants").get("asst_1").h, "old_asst");
       assert.equal(fakePg.stats().activeClients, 0);
 
-      // 5. Explicit opt-in for assistants:city_missing marks empty city as "Не указан"
       const cityDry = await fetch(`${base}/api/admin/database/cleanup-staff-officials`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1093,7 +1070,6 @@ describe("PostgreSQL transactional lineup, dict, session & fallback safeguards",
       assert.equal(cityBody.updateCount, 1);
       assert.equal(cityBody.items[0].diffs[0].after, "Не указан");
 
-      // 6. pgRequired && !pgActive returns 503
       srv.pgActive = false;
       const downRes = await fetch(`${base}/api/admin/database/cleanup-staff-officials`, {
         method: "POST",

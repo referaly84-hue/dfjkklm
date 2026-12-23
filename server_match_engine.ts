@@ -1,6 +1,3 @@
-// Event normalization/splitting, deriveState, rescore, period/light simulation, shot map, stats, queue & live match loop
-// Extracted from server.ts (73 top-level statements).
-
 import { settlePredictionsForFixture } from "./server_ads_predictions.ts";
 import { getAwayLogisticsMatchImpact, isAwayOrTravelFixture, saveFixtureLogisticsAiEvalFromMatch } from "./server_away_logistics.ts";
 import { advanceSeasonalTournament } from "./server_camps_tournaments.ts";
@@ -61,7 +58,7 @@ var PRE_TYPES = new Set("commentator_intro tactical_note stat_display fact crowd
 
 var TYPES = new Set(("kickoff possession pass dribble tackle duel foul yellow red shot save miss post goal own_goal penalty offside corner freekick injury sub var ref_error incident cooling_break kit_issue verbal_warning highlight fact halftime fulltime " + [...PRE_TYPES].join(" ")).split(" "));
 
-var NONACT_TYPES = /* @__PURE__ */ new Set([...PRE_TYPES, "var", "incident", "cooling_break", "highlight", "kit_issue", "verbal_warning", "fact"]);
+var NONACT_TYPES =  new Set([...PRE_TYPES, "var", "incident", "cooling_break", "highlight", "kit_issue", "verbal_warning", "fact"]);
 
 var MATCH_EVENT_TYPE_ENUM = Array.from(TYPES);
 
@@ -726,7 +723,6 @@ function computeLiveEventDelayMs(e: any, nx: any, settings: any) {
       d = __srvCtx.clamp(Math.max(varFloor, varScaled), varFloor, varMax);
     }
   } else {
-    // Keep genuine broadcast suspense between key anticipatory actions and their resolution even at high speed (e.g. secPerMin=0.5)
     const suspenseScale = __srvCtx.clamp(secPerMin / 7, 0.35, 1.8);
     if (e.type === "shot" && SHOT_OUTCOME_TYPES.has(nx.type)) {
       const isBigShot = Number(e.xg || 0) >= 0.25 || /пенальти|точк|один\s+на\s+один|выход|девятк|под\s+перекладин/i.test(e.text || "");
@@ -902,7 +898,6 @@ function splitAttackTextIntoPhases(rawText: string, gkNamesLower: string[], acto
     return finishSentence(r, true);
   };
 
-  // Split ONLY complete sentences, or unambiguous independent clauses joined by ', но ' / ', однако ' / '; ' where left side is a strike and right side is keeper/outcome
   const segments: string[] = [];
   for (const rawS of rawSentences) {
     const coordMatch = rawS.match(/^(.{18,}?)(?:;\s+|,\s+(?:но|однако)\s+|,\s+(?:а\s+затем|после\s+чего)\s+)(.{18,})$/i);
@@ -929,7 +924,7 @@ function splitAttackTextIntoPhases(rawText: string, gkNamesLower: string[], acto
   const keeper: string[] = [];
   const outcome: string[] = [];
 
-  let phaseOrder = 0; // 0: strike/buildup, 1: flight, 2: keeper, 3: outcome
+  let phaseOrder = 0;
   for (const seg of segments) {
     const kind = classify(seg);
     if (kind === "outcome") {
@@ -969,7 +964,6 @@ function splitAttackTextIntoPhases(rawText: string, gkNamesLower: string[], acto
     }
   }
 
-  // Merge tiny intermediate scraps (< 24 chars or < 4 words) so we never emit broken fragments
   const mergeTiny = (parts: string[], target: string[]) => {
     if (!parts.length) return;
     const joined = parts.join(" ").trim();
@@ -979,7 +973,6 @@ function splitAttackTextIntoPhases(rawText: string, gkNamesLower: string[], acto
     }
   };
   if (flight.length && !keeper.length && outcome.length) {
-    // Wait: if flight is solid (>= 24 chars & >= 4 words), keep it; only merge if tiny
     mergeTiny(flight, strike.length ? strike : outcome);
   } else {
     mergeTiny(flight, strike.length ? strike : outcome);
@@ -992,7 +985,6 @@ function splitAttackTextIntoPhases(rawText: string, gkNamesLower: string[], acto
     }
   }
 
-  // Clean detached beginnings on secondary buckets
   if (flight.length) flight[0] = cleanDetachedStart(flight[0], false);
   if (keeper.length) keeper[0] = cleanDetachedStart(keeper[0], false);
   if (outcome.length && (strike.length || flight.length || keeper.length)) {
@@ -1001,7 +993,6 @@ function splitAttackTextIntoPhases(rawText: string, gkNamesLower: string[], acto
 
   const outJoined = outcome.join(" ").trim();
   if (outJoined && (outJoined.length < 16 || countWords(outJoined) < 3)) {
-    // Do not detach strike/flight/keeper if doing so would leave a 1-2 word outcome stub
     return null;
   }
 
@@ -1069,7 +1060,6 @@ function splitAndSanitizeAttackEvents(out: any[], ctx: any, a: number, b: number
         cur.text = phases.strike.join(" ");
         const beats: any[] = [];
         if (!hasHlBetween) {
-          // Keep speaker ONLY on cur (the first beat); never spam speaker onto follow-up highlight beats
           if (phases.flight.length > 0) {
             beats.push({ min: cur.min, sec: cur.sec, team: cur.team, type: "highlight", players: [], pids: [], text: phases.flight.join(" ") });
           }
@@ -1191,14 +1181,12 @@ function splitAndSanitizeAttackEvents(out: any[], ctx: any, a: number, b: number
       }
 
       if (preBeats.length > 0) {
-        // Assign speaker ONLY to the very first beat of the sequence; remove speaker from cur so it isn't spammed 3-4 times
         if (firstSpeaker) {
           preBeats[0].speaker = firstSpeaker;
           delete cur.speaker;
         }
         cur.text = phases.outcome.join(" ");
 
-        // Place preBeats strictly inside the existing window [tPrev .. tCur] without ever pushing later events forward
         const prevEv = i > 0 ? arr[i - 1] : null;
         const tPrev = prevEv && prevEv.min >= 0 ? tOf(prevEv) : minAllowedSec;
         const availGap = Math.max(0, tCur - tPrev);
@@ -1232,11 +1220,11 @@ function splitAndSanitizeAttackEvents(out: any[], ctx: any, a: number, b: number
   return arr;
 }
 
-var CRITICAL_EVENT_TYPES = /* @__PURE__ */ new Set(["goal", "own_goal", "red", "penalty", "var"]);
+var CRITICAL_EVENT_TYPES =  new Set(["goal", "own_goal", "red", "penalty", "var"]);
 
 function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], minEv = 3, opts?: { strictLegionSub?: boolean; lenient?: boolean }) {
   if (!Array.isArray(raw) || raw.length < minEv) throw new Error("\u0441\u043B\u0438\u0448\u043A\u043E\u043C \u043C\u0430\u043B\u043E \u0441\u043E\u0431\u044B\u0442\u0438\u0439");
-  const idx = indexNames(ctx), probs: string[] = [], fatalProbs: string[] = [], unknown = /* @__PURE__ */ new Set<string>();
+  const idx = indexNames(ctx), probs: string[] = [], fatalProbs: string[] = [], unknown =  new Set<string>();
   const st = deriveState(prev, ctx);
   const off = new Set(st.off.map(__srvCtx.norm));
   const subs: Record<string, number> = { ...st.subs };
@@ -1347,7 +1335,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
         continue;
       }
     }
-    // Resolve coach/staff cards or verbal warnings (either via e.person or fallback if AI put coach/staff in e.players; also resolve player if AI mistakenly put a bench player in e.person)
     let cardPerson = null, cardRole = null;
     if ((type === "yellow" || type === "red" || type === "verbal_warning") && !pids[0]) {
       const tmHint = ["home", "away"].includes(team2) ? (team2 as "home" | "away") : null;
@@ -1432,7 +1419,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
     out.push(ev);
   }
   out = out.map((e, i) => ({ e, i })).sort((x, y) => x.e.min * 60 + x.e.sec - (y.e.min * 60 + y.e.sec) || x.i - y.i).map((x) => x.e);
-  // Enforce on-pitch state, forbid subbing in already red-carded/injured players, enforce legionnaire limits, and tag bench cards
   {
     const limBySide: Record<"home" | "away", number | null> = {
       home: ctx?.legionLimitBySide?.home ?? ((ctx?.compId === "rpl" || ctx?.compId === "fnl") && !ctx?.intraSquad ? __srvCtx.getRplLegionLimit(__srvCtx.S()).onPitch : null),
@@ -1585,7 +1571,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
       });
     }
   }
-  // Discipline realism guard: track both players and coach/staff/bench actors, enforce 2nd-yellow -> red, and prevent spurious straight reds
   if (minEv > 0) {
     const alreadyRedNames = new Set((st.reds || []).map((x) => __srvCtx.norm(x)));
     const ycNamesSoFar = new Set([...(st.yellows?.home || []), ...(st.yellows?.away || [])].map((x) => __srvCtx.norm(x)));
@@ -1602,7 +1587,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
           continue;
         }
         if (ycNamesSoFar.has(actorKey)) {
-          // 2nd yellow: ensure a matching red follows nearby; if AI forgot the red event, synthesize it cleanly
           const tCur = cur.min * 60 + (cur.sec || 0);
           const hasFollowingRed = out.slice(i + 1).some((nx) => {
             if (nx.type !== "red") return false;
@@ -1676,7 +1660,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
       }
     }
   }
-  // Prevent unrealistic ref_error flooding: allow at most 2 referee mistakes across the whole match (3 in extra time)
   {
     const prevErrCount = (prev || []).filter((pe: any) => pe?.type === "ref_error").length;
     const maxRefErrorsTotal = ctx?.isExtraTimePhase ? 3 : 2;
@@ -1695,7 +1678,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
       }
     }
   }
-  // Neutralize any goal/own_goal event that is subsequently cancelled by VAR/offside/ref_error within 4 minutes
   for (let i = 0; i < out.length; i++) {
     const cur = out[i];
     if (cur.type !== "goal" && cur.type !== "own_goal") continue;
@@ -1719,7 +1701,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
   if (minEv > 0 && out.length > 0) {
     out = splitAndSanitizeAttackEvents(out, ctx, a, b, totalMin, breakMins);
   }
-  // Check for goal-scored commentary inside non-goal events without an accompanying goal/cancellation
   if (minEv > 0) {
     const goalClaimRe = /(?:^|[^\wа-яё])г+о+о*л+[!]|(?:мяч\s+(?:в\s+сетке|вонзается\s+в\s+сетку|влетает\s+в\s+сетку|в\s+воротах|пересекает\s+линию\s+ворот)|открывает\s+сч[её]т|сравнивает\s+сч[её]т|удваивает\s+преимущество|делает\s+сч[её]т\s+\d+:\d+|выводит\s+[^.!?\n]{1,40}\s+впер[её]д)/i;
     const notScoredRe = /(?:отмен|не\s+засчит|нет\s+гола|офсайд|вне\s+игры|внешн[а-яё]+\s+сторон|мимо|выше\s+ворот|рядом\s+со\s+штангой|штанга|перекладин|сейв|спас|вытаск|парир|отби|накры|блокир|заблокир|на\s+угловой|проверя|вар(?![а-яё])|var(?![a-z])|оста[её]тся\s+прежним|не\s+изменился|чуть\s+было|едва\s+не|мог\s+забить)/i;
@@ -1737,7 +1718,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
         }
       }
     }
-    // Verify halftime/fulltime/goal score mentions match actual goal/own_goal count
     let runH = st.score[0], runA = st.score[1];
     for (const ev of out) {
       if (ev.type === "goal" || ev.type === "own_goal") {
@@ -1790,7 +1770,6 @@ function normalizeEvents(raw: any, a: number, b: number, ctx: any, prev: any[], 
   if ((minEv > 0 || b >= 1) && out.length > 0) {
     out = diversifyMatchEvents(out, prev, ctx);
   }
-  // Enforce realistic match-clock waiting time for ongoing VAR checks when there is no intermediate live commentary beat
   if (ctx?.supportsVar !== false && minEv > 0 && out.length > 1) {
     const maxAllowedMin = (breakMins.includes(b) || b >= totalMin) ? b + 9 : b + 2;
     const maxAllowedSec = maxAllowedMin * 60 + 50;
@@ -2069,7 +2048,6 @@ async function genPeriod(a: number, b: number, ctx: any, prev: any[], note: any,
         throw e;
       }
       if (e.truncated) {
-        // Hit MAX_TOKENS: stop retrying the same [a, b] slice and bisect immediately
         break;
       }
       if (attempt + 1 < maxAttempts) {
@@ -2294,7 +2272,6 @@ function computeLightMatchProfile(ctx: any) {
   const awayMitigation = ctx?.awayLogistics?.away?.isAwayTravel ? Number(ctx.awayLogistics.away.homeEdgeMitigation || 0) : 0;
   const homeEdge = ctx?.neutralField ? 0 : __srvCtx.clamp(0.24 - awayMitigation, 0.08, 0.30);
 
-  // Tempo & openness roll combines natural variety with coaches' tactical intentions
   const uTempo = lightRand();
   const rawTempoMod = uTempo < 0.22 ? 0.72 + lightRand() * 0.16 : uTempo > 0.78 ? 1.24 + lightRand() * 0.34 : 0.92 + lightRand() * 0.26;
   const tempoMod = __srvCtx.clamp(rawTempoMod + mH.tacMod.tempoPush + mA.tacMod.tempoPush + (mH.staffImpact?.tempoMod || 0) + (mA.staffImpact?.tempoMod || 0), 0.62, 1.65);
@@ -2309,7 +2286,6 @@ function computeLightMatchProfile(ctx: any) {
 
   let targetH = samplePoisson(baseLambdaH, 8);
   let targetA = samplePoisson(baseLambdaA, 8);
-  // Keep blowouts >5:0 very rare and >7:0 ultra-rare, and strictly cap total goals <= 15
   if (Math.abs(targetH - targetA) > 7 && lightRand() < 0.85) {
     if (targetH > targetA) targetH = targetA + 6 + (lightRand() < 0.35 ? 1 : 0);
     else targetA = targetH + 6 + (lightRand() < 0.35 ? 1 : 0);
@@ -2908,8 +2884,6 @@ function inferShotSpatialData(params: {
       break;
   }
 
-  // Goal frame coordinate space (0..100 x 0..100):
-  // Left post X=18, Right post X=82, Crossbar Y=24, Goal line Y=82
   let goalTarget = rawGoalTarget;
   let goalX = 50;
   let goalY = 54;
@@ -2989,7 +2963,6 @@ function inferShotSpatialData(params: {
       goalZoneLabel = "Правая штанга";
     }
   } else {
-    // Goal or Save: inside goal mouth X: 19.5..80.5, Y: 26..80
     if (!goalTarget) {
       let sideSlot: "left" | "center" | "right" = tgtSide;
       if (sideSlot === "center" && !txtCenter) {
@@ -2998,7 +2971,6 @@ function inferShotSpatialData(params: {
           else if (isHeroicSaveText || h3 < 0.72) sideSlot = h3 < 0.36 ? "left" : "right";
           else sideSlot = "center";
         } else {
-          // Goal without explicit direction tends to corners realistically
           sideSlot = h3 < 0.42 ? "left" : h3 < 0.84 ? "right" : "center";
         }
       }
@@ -3038,7 +3010,6 @@ function inferShotSpatialData(params: {
     goalZoneLabel = zMap[goalTarget] || "В створ ворот";
   }
 
-  // Post-shot threat (PSxG) & Goalkeeper save difficulty
   const onTarget = outcome === "goal" || outcome === "save";
   let psxg = 0;
   let saveDifficulty: "heroic" | "hard" | "routine" | null = null;
@@ -3412,7 +3383,7 @@ function computeStats(events: any[], ctx: any, opts: any = null) {
     if (!pid) return {};
     return P[pid] ||= { id: pid, n: ctx.names[pid], t: ctx.pidTeam[pid], side: ctx.pidSide[pid], min: 0, g: 0, a: 0, og: 0, yc: 0, rc: 0, tk: 0, sv: 0, sh: 0, xg: 0, ff: 0, fa: 0, cs: 0 };
   };
-  const start: Record<string, number> = {}, end: Record<string, number> = {}, subbedInPids = /* @__PURE__ */ new Set<string>();
+  const start: Record<string, number> = {}, end: Record<string, number> = {}, subbedInPids =  new Set<string>();
   for (const s of ["home", "away"]) {
     for (const pid of ctx.lineup[s].starters) start[pid] = 0;
   }
@@ -3443,8 +3414,8 @@ function computeStats(events: any[], ctx: any, opts: any = null) {
     tackle: 7,
     shot: 6
   };
-  const ACTIVE_POSS_TYPES = /* @__PURE__ */ new Set(["possession", "pass", "dribble", "corner", "freekick"]);
-  const STOPPAGE_TYPES = /* @__PURE__ */ new Set(["halftime", "fulltime", "var", "injury", "cooling_break", "kit_issue", "incident"]);
+  const ACTIVE_POSS_TYPES =  new Set(["possession", "pass", "dribble", "corner", "freekick"]);
+  const STOPPAGE_TYPES =  new Set(["halftime", "fulltime", "var", "injury", "cooling_break", "kit_issue", "incident"]);
   let open: { s: string; pid: any } | null = null;
   events.forEach((e: any, i: number) => {
     const s = String(e.team || ""), o = s === "home" ? "away" : "home", ok = s === "home" || s === "away", T = ok ? t[s] : null, To = ok ? t[o] : null;
@@ -3652,7 +3623,7 @@ var timers: Record<string, ReturnType<typeof setTimeout>> = {};
 
 var fullSim = (_f: any) => true;
 
-var AUTO_COMPS = /* @__PURE__ */ new Set(["rpl", "fnl", "cup", "supercup", "playoff", "playoff_rpl_fnl", "friendly_match", "national", "national_u21"]);
+var AUTO_COMPS =  new Set(["rpl", "fnl", "cup", "supercup", "playoff", "playoff_rpl_fnl", "friendly_match", "national", "national_u21"]);
 
 var isMediaFx = (f: any) => String(f.comp || "").startsWith("media") || String(f.playoffTieId || "").startsWith("media");
 
@@ -3692,7 +3663,6 @@ function systemReadinessProblems(f: any, tid: string, _side?: "home" | "away") {
   const ntType = __srvCtx.ntTypeOfTid(tid);
   const tmObj = __srvCtx.team(tid);
   if (ntType || tmObj?.nationalForeign) {
-    // Check current national team pool (after optional ensure in auto-start/buildCtx)
     const sqAvail = __srvCtx.squadOf(tid).filter((p) => p && (f.noRestrictions || __srvCtx.isAvail(p, f.date, f.comp, tid)));
     if (sqAvail.length > 0 && sqAvail.length < minPlayers) {
       out.push(`недостаточно доступных игроков сборной (${sqAvail.length} из ${minPlayers})`);
@@ -3721,7 +3691,6 @@ function techProblems(f: any, tid: string, side?: "home" | "away") {
     const uniqCount = new Set(__srvCtx.intraSquadClubPlayers(tid).map((p) => p.id)).size;
     if (uniqCount < minPlayers * 2) out.push(`недостаточно игроков в команде для спарринга (нужно минимум ${minPlayers * 2})`);
   } else {
-    // Only evaluate missing squad registration as an owner tech-defeat problem when the club actually has players in DB
     const dbRoster = __srvCtx.rosterOf(tid);
     const hasReadyRosterInDb = __srvCtx.ntTypeOfTid(tid) || dbRoster.filter((p) => p && __srvCtx.isAvail(p, f.date, f.comp, tid)).length >= minPlayers;
     if (hasReadyRosterInDb) {
@@ -3742,8 +3711,8 @@ function techProblems(f: any, tid: string, side?: "home" | "away") {
 }
 
 var OWNER_STALE_MS = 24e4;
-var activeGenTokens = /* @__PURE__ */ new Set<string>();
-var claimingIds = /* @__PURE__ */ new Set<string>();
+var activeGenTokens =  new Set<string>();
+var claimingIds =  new Set<string>();
 
 function isOwnedByOtherInstance(f: any) {
   if (!__srvCtx.pgActive || !f || !f._ownerId || f._ownerId === __srvCtx.INSTANCE_ID) return false;
@@ -3772,7 +3741,6 @@ function enqueue(id: string, force = false, manual = true) {
     if (homeTeam?.nationalForeign) __srvCtx.ensureForeignNationalTeam?.(homeTeam.name, ntType === "u21");
     if (awayTeam?.nationalForeign) __srvCtx.ensureForeignNationalTeam?.(awayTeam.name, ntType === "u21");
   }
-  // Never run LLM or trigger 0:3 tech-defeat when DB roster / data is missing (< MIN_MATCH_PLAYERS)
   const sysPr = {
     home: systemReadinessProblems(f, f.home, "home"),
     away: systemReadinessProblems(f, f.away, "away")
@@ -4245,7 +4213,7 @@ function startLive(id: string) {
   f._ownerAt = Date.now();
   let lastOwnerPing = Date.now();
   let lastLiveSaveAt = Date.now();
-  live[id] ||= { clients: /* @__PURE__ */ new Set() };
+  live[id] ||= { clients:  new Set() };
   if (f.pos === 0) {
     const motStart = __srvCtx.getMatchOfTheTourInfo(f);
     const motStartLine = motStart.isMatchOfTheTour ? `⭐ <b>МАТЧ ТУРА${motStart.reason ? ` · ${__srvCtx.esc(motStart.reason)}` : ""}</b>\n` : "";

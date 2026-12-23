@@ -381,7 +381,6 @@ Object.defineProperties(serverCtx, {
   verifyAndConsumeAdProof: { enumerable: true, configurable: true, get: () => verifyAndConsumeAdProof },
 });
 
-// Core bootstrap constants, paths, secrets & initial DB load
 const DEFAULT_GEMINI_PRIMARY_MODEL = "gemini-4-hydrogen";
 
 const DEFAULT_MISTRAL_PRIMARY_MODEL = "ministral-14b-latest";
@@ -614,7 +613,6 @@ var channelsCtrl: ReturnType<typeof createChannelsController> | null = null;
 
 var matchTvCtrl: ReturnType<typeof createMatchTvController> | null = null;
 
-// Register extracted core domain modules
 registerCoreConfigModule(serverCtx);
 registerInterviewsAwardsModule(serverCtx);
 registerWeatherScoutsModule(serverCtx);
@@ -626,7 +624,6 @@ registerScheduleTgModule(serverCtx);
 registerPublicHelpersModule(serverCtx);
 registerTmUtilsModule(serverCtx);
 
-// Express app, middleware & auth helpers
 var app = express();
 
 app.disable("x-powered-by");
@@ -852,7 +849,6 @@ var portraitJob = { running: false, cancel: false, total: 0, done: 0, updated: 0
 
 var _dbReloadInFlight: Promise<any> | null = null;
 
-// Register feature modules & routes
 registerAuthDbModule(app, serverCtx);
 registerTelegramAiModule(app, serverCtx);
 registerTransfersModule(app, serverCtx);
@@ -861,7 +857,6 @@ registerAdminCoreModule(app, serverCtx);
 registerDiagnosticsRoutes(app, serverCtx);
 registerPublicRoutesModule(app, serverCtx);
 
-// Database boot, startup migrations, schedulers & server start
 await __srvCtx.initOrReloadDatabaseStorage({ isBoot: true });
 
 if (!db?._wipedEmpty) {
@@ -913,7 +908,6 @@ if (!db?._wipedEmpty && !db.settings.clearStale429ErrorsV1) {
 }
 
 if (!db?._wipedEmpty) {
-  // Clean raw JSON error messages from earlier failed fixtures & auto-recover if the active Gemini key changed
   let normChanged = false;
   for (const f of db.fixtures || []) {
     if (f && f.status === "scheduled" && f.err && /^\s*\{/.test(String(f.err))) {
@@ -1093,8 +1087,6 @@ function runAutoStartTick() {
     __srvCtx.enqueue(f.id, false, false);
   }
 }
-
-// Background worker timers are started explicitly by startBackgroundWorkers().
 
 function getPreMatchAlertsCtx(): PreMatchAlertsContext {
   return {
@@ -2124,7 +2116,6 @@ function tgNotifyTransferOffer(...args: any[]) { return (serverCtx.tgNotifyTrans
 
 function tgSendMatchInterviews(...args: any[]) { return (serverCtx.tgSendMatchInterviews as any)(...args); }
 
-// Delegators for re-exported functions from extracted modules
 const FOREIGN_CLUBS = serverCtx.FOREIGN_CLUBS;
 function beginLive(...args: any[]) { return (serverCtx.beginLive as any)(...args); }
 function buildContextualInterviewAnswer(...args: any[]) { return (serverCtx.buildContextualInterviewAnswer as any)(...args); }

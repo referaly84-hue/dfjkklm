@@ -195,7 +195,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
     const ultRes = handleCoachResignationResponse(ctx, "t1", "ultimatum");
     assert.equal(ultRes.ok, true);
 
-    // Fails 2-match ultimatum (2 losses) -> automatic resignation
     evaluateClubDramaAfterMatch(ctx, ...Object.values(makeFixtureAndMatch("fx_u1", 0, 1)) as [any, any]);
     assert.ok(!db.teams[0].coachVacant, "Still 1 ultimatum match left");
     evaluateClubDramaAfterMatch(ctx, ...Object.values(makeFixtureAndMatch("fx_u2", 0, 2)) as [any, any]);
@@ -224,15 +223,12 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
   it("generates all 3 conflict axes and dressing-room scandals and resolves them with realistic cross-effects", () => {
     const { db, ctx } = makeDramaHarness();
 
-    // Favorite player sitting on bench -> coach_director + player_director conflict
     db.clubFavoritePlayers.t1 = [
       { playerId: "p3", playerName: "Игорь Дмитриев", benchStreak: 3 },
     ];
-    // Tense talk & transfer rejection -> player_director for p2
     recordPlayerTalkDramaImpact(ctx, "t1", "p2", "tense", "Игровое время");
     recordTransferRejectionDramaImpact(ctx, "t1", "p2");
 
-    // Match defeat where fiery starter p1 stayed unused on bench AND p2 got red card -> player_coach + scandal
     const { f, m } = makeFixtureAndMatch("fx_chaos", 0, 3, {
       starters: ["p2"],
       bench: ["p1", "p3"],
@@ -248,7 +244,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
     assert.ok(snap.activeScandals.length >= 1, "Expected dressing-room scandal after red card + heavy loss");
     assert.ok(getPlayerDramaFlags(ctx, "p1").length >= 1);
 
-    // Resolving player conflict by backing player hurts coach-director trust
     const trustBefore = snap.coachDirectorRelation.trust;
     const pConflict = snap.activeConflicts.find((c: any) => c.axis === "player_coach");
     assert.ok(pConflict, "Expected active player_coach conflict");
@@ -260,7 +255,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
     assert.equal(rSupportPlayer.ok, true);
     assert.ok(rSupportPlayer.snapshot.coachDirectorRelation.trust < trustBefore);
 
-    // Mediating scandal resolves it cleanly and boosts stability
     const scandalId = rSupportPlayer.snapshot.activeScandals[0].id;
     const rMediate = resolveClubConflictOrScandal(ctx, "t1", {
       targetType: "scandal",
@@ -271,7 +265,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
     snap = rMediate.snapshot;
     assert.equal(snap.activeScandals.length, 0);
 
-    // Reset on hiring new coach clears old pressure & coach_director conflict
     resetCoachDramaOnChange(ctx, "t1", { id: "st_new", name: "Валерий Карпин" });
     const afterReset = getClubDramaSnapshot(ctx, "t1");
     assert.equal(afterReset.activeConflicts.filter((c: any) => c.axis === "coach_director").length, 0);
@@ -313,7 +306,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
     const { db, ctx } = makeDramaHarness();
     db.clubFavoritePlayers.t1 = [{ playerId: "p3", playerName: "Игорь Дмитриев", benchStreak: 3 }];
 
-    // 1) GM left their own favorite (p3) on the bench -> player_director (GM picked the XI!)
     const { f: f1, m: m1 } = makeFixtureAndMatch("fx_win_fav_bench", 2, 0, { starters: ["p1", "p2"], bench: ["p3"] });
     evaluateClubDramaAfterMatch(ctx, f1, m1);
     let snap = getClubDramaSnapshot(ctx, "t1");
@@ -322,7 +314,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
       "Benching GM's own favorite should blame the GM (player_director)"
     );
 
-    // 2) GM puts weaker favorite (p3, ovr 73) into starting XI while stronger starter (p1, ovr 78) sits unused -> coach_director EVEN ON A WIN!
     const { f: f2, m: m2 } = makeFixtureAndMatch("fx_win_fav_forced", 3, 0, { starters: ["p2", "p3"], bench: ["p1"] });
     evaluateClubDramaAfterMatch(ctx, f2, m2);
     snap = getClubDramaSnapshot(ctx, "t1");
@@ -331,7 +322,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
       "Forcing a weaker favorite into XI over a stronger starter should spark coach_director even in a 3:0 win"
     );
 
-    // 3) Selling a key starter (p1) adds sellOffPts and escalates coach_director even while winning
     recordKeyPlayerSaleDramaImpact(ctx, "t1", { id: "p1", name: "Александр Соболев", starter: true, ovr: 79 });
     snap = getClubDramaSnapshot(ctx, "t1");
     assert.ok((snap.coachPressure?.breakdown?.sellOffPts || 0) >= 12);
@@ -339,7 +329,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
 
   it("allows voluntary coach resignation even with great GM relations and zero losing streak (dressing-room mutiny / sell-off / burnout)", () => {
     const { db, ctx } = makeDramaHarness({ temperament: "Эмоциональный и гордый" });
-    // Great trust with director (82/100) + winning recent form
     db.coachDirectorRelations = {
       t1: {
         teamId: "t1",
@@ -358,7 +347,6 @@ describe("Club Drama: voluntary coach resignation, conflicts & scandals", () => 
     const { f, m } = makeFixtureAndMatch("fx_w1", 2, 0, { starters: ["p1", "p2"], bench: ["p3"] });
     evaluateClubDramaAfterMatch(ctx, f, m);
 
-    // Trigger full dressing-room mutiny (3 active player_coach conflicts + 2 scandals) with good GM relations
     db.clubConflicts.push(
       { id: "c_m1", teamId: "t1", axis: "player_coach", severity: "critical", tension: 86, title: "p1 ↔ coach", summary: "s1", reasonTags: [], status: "active", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },
       { id: "c_m2", teamId: "t1", axis: "player_coach", severity: "critical", tension: 82, title: "p2 ↔ coach", summary: "s2", reasonTags: [], status: "active", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() },

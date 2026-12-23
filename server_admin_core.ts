@@ -1,4 +1,3 @@
-// Admin core facade delegating to domain submodules in ./server_admin/*
 import type { Express } from "express";
 import type { ServerContext } from "./server_types.ts";
 import { registerAdminStadiumsModule } from "./server_admin/stadiums.ts";

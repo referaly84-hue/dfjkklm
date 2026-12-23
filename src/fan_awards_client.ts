@@ -1,4 +1,3 @@
-/* Клиентский модуль: Номинация зрительских симпатий (месяц / полгода / год), Adsgram int-65712 и рейтинг прогнозистов среди друзей */
 import { replaceSafeHtml, setHtml } from "./safe_dom.ts";
 export {};
 
@@ -448,7 +447,6 @@ async function renderFanAwardsPage(host: HTMLElement, helpers: FanAwardsHelpers)
       </div>
     `);
 
-    // Bindings
     host.querySelectorAll("[data-fa-pt]").forEach((btn) => {
       btn.addEventListener("click", () => {
         UI_PERIOD_TYPE = (btn as HTMLElement).dataset.faPt as PeriodType;
@@ -467,7 +465,6 @@ async function renderFanAwardsPage(host: HTMLElement, helpers: FanAwardsHelpers)
       });
     });
 
-    // Vote via Adsgram int-65712
     host.querySelectorAll("[data-fa-vote]").forEach((btn) => {
       btn.addEventListener("click", async () => {
         const nomId = (btn as HTMLElement).dataset.faVote || "";
@@ -504,7 +501,6 @@ async function renderFanAwardsPage(host: HTMLElement, helpers: FanAwardsHelpers)
       });
     });
 
-    // Friends / Leaderboard actions
     host.querySelector("#fa_copy_code")?.addEventListener("click", async () => {
       const code = lbData?.myCode || "";
       if (!code) return;
