@@ -9,13 +9,56 @@ import { computePlayerMood } from "./server_player_morale.ts";
 import { getPublicClubDirectorSummary } from "./server_relationships.ts";
 import { buildStadiumMatchImpact } from "./server_stadium_activities.ts";
 import { STADIUM_CATEGORIES, STADIUM_PITCH_TYPES, STADIUM_ROOF_TYPES, StadiumRecord } from "./src/stadiums_catalog.ts";
+import { gzipSync } from "node:zlib";
 import { normalizeCoachReputation } from "./scripts/cleanup_staff_officials_core.mjs";
+
+type CachedJsonEntry = { key: string; at: number; raw: Buffer; gz: Buffer; hasLive?: boolean };
+function makeJsonCache(maxEntries = 40) {
+  const map = new Map<string, CachedJsonEntry>();
+  return {
+    get(key: string, maxAgeMs: number): CachedJsonEntry | null {
+      const hit = map.get(key);
+      if (!hit) return null;
+      if (Date.now() - hit.at >= maxAgeMs) {
+        map.delete(key);
+        return null;
+      }
+      return hit;
+    },
+    set(key: string, data: any, hasLive = false): CachedJsonEntry {
+      const raw = Buffer.from(JSON.stringify(data), "utf8");
+      const gz = raw.length >= 1024 ? gzipSync(raw, { level: 5 }) : raw;
+      const entry: CachedJsonEntry = { key, at: Date.now(), raw, gz, hasLive };
+      if (map.size >= maxEntries) {
+        const firstKey = map.keys().next().value;
+        if (firstKey !== undefined) map.delete(firstKey);
+      }
+      map.set(key, entry);
+      return entry;
+    }
+  };
+}
+function sendCachedJson(req: any, res: any, entry: CachedJsonEntry) {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.vary("Accept-Encoding");
+  const ae = String(req.headers["accept-encoding"] || "");
+  if (entry.raw.length >= 1024 && /\bgzip\b/i.test(ae)) {
+    res.setHeader("Content-Encoding", "gzip");
+    res.setHeader("Content-Length", String(entry.gz.length));
+    return res.end(entry.gz);
+  }
+  res.setHeader("Content-Length", String(entry.raw.length));
+  return res.end(entry.raw);
+}
 
 export function registerPublicRoutesModule(app: Express, __srvCtx: any) {
 
 
 let _stateLiveMemo: { key: string; at: number; items: any[] } | null = null;
 let _stateFullMemo: { key: string; at: number; data: Record<string, any> } | null = null;
+const _fixturesJsonCache = makeJsonCache(36);
+const _tableJsonCache = makeJsonCache(20);
+const _regsJsonCache = makeJsonCache(8);
 
 __srvCtx.app.get("/api/state", (req: any, res: any) => {
   const now = Date.now();
@@ -88,11 +131,11 @@ __srvCtx.app.get("/api/state", (req: any, res: any) => {
   }
   const season = __srvCtx.S();
   const fullKey = `${season}:${__srvCtx.db._savedAt || 0}:${(__srvCtx.db.teams || []).length}:${(__srvCtx.db.tournaments || []).length}:${(__srvCtx.db.comps || []).length}`;
-  if (_stateFullMemo && _stateFullMemo.key === fullKey && now - _stateFullMemo.at < 3000) {
+  if (_stateFullMemo && _stateFullMemo.key === fullKey && now - _stateFullMemo.at < 30000) {
     Object.assign(payload, _stateFullMemo.data);
     return res.json(payload);
   }
-  ensureCampsDb(__srvCtx.db);
+  if (!__srvCtx.db.trainingCamps) ensureCampsDb(__srvCtx.db);
   const baseComps = Array.isArray(__srvCtx.db.comps) ? __srvCtx.db.comps : [];
   const baseIds = new Set(baseComps.map((c: any) => c.id));
   const trnComps = (__srvCtx.db.tournaments || [])
@@ -121,14 +164,29 @@ __srvCtx.app.get("/api/state", (req: any, res: any) => {
   res.json(payload);
 });
 
-__srvCtx.app.get("/api/regulations", (req: any, res: any) => res.json(__srvCtx.getSeasonRegulations(__srvCtx.S())));
+__srvCtx.app.get("/api/regulations", (req: any, res: any) => {
+  const season = __srvCtx.S();
+  const key = `${season}:${__srvCtx.db._savedAt || 0}`;
+  const hit = _regsJsonCache.get(key, 60000);
+  if (hit) return sendCachedJson(req, res, hit);
+  return sendCachedJson(req, res, _regsJsonCache.set(key, __srvCtx.getSeasonRegulations(season)));
+});
 
 __srvCtx.app.get("/api/regulations/:comp", (req: any, res: any) => {
   const k = req.params.comp.startsWith("2lb_") ? "2lb" : req.params.comp;
   res.json(__srvCtx.getSeasonRegulations(__srvCtx.S())[k] || {});
 });
 
-__srvCtx.app.get("/api/table/:comp", (req: any, res: any) => res.json(__srvCtx.table(req.params.comp)));
+__srvCtx.app.get("/api/table/:comp", (req: any, res: any) => {
+  const comp = String(req.params.comp || "");
+  const season = __srvCtx.S();
+  const hasLive = Array.isArray(__srvCtx.db.fixtures) && __srvCtx.db.fixtures.some((f: any) => f && f.status === "live" && f.comp === comp);
+  const ttl = hasLive ? 2000 : 20000;
+  const key = `${season}:${__srvCtx.db._savedAt || 0}:${comp}`;
+  const hit = _tableJsonCache.get(key, ttl);
+  if (hit) return sendCachedJson(req, res, hit);
+  return sendCachedJson(req, res, _tableJsonCache.set(key, __srvCtx.table(comp), hasLive));
+});
 
 __srvCtx.app.get("/api/weather/cities", (req: any, res: any) => {
   const rawMap = __srvCtx.db.cityClimates || __srvCtx.CLIMATE_DATA;
@@ -158,30 +216,49 @@ __srvCtx.app.get("/api/weather/city/:cityName", async (req: any, res: any) => {
 });
 
 __srvCtx.app.get("/api/fixtures", (req: any, res: any) => {
-  let l = __srvCtx.seasonFx().filter((f: any) => __srvCtx.canViewFixture(req.me, f));
-  if (req.query.comp) {
-    l = l.filter((f: any) => f.comp === req.query.comp);
-  } else if (req.query.comps) {
-    const compSet = new Set(String(req.query.comps).split(",").map((s) => s.trim()).filter(Boolean));
-    const incTeam = String(req.query.includeTeam || "").trim();
-    l = l.filter((f: any) => compSet.has(f.comp) || (incTeam && (f.home === incTeam || f.away === incTeam)));
-  }
-  if (req.query.team) l = l.filter((f: any) => f.home === req.query.team || f.away === req.query.team);
-  if (req.query.status) {
-    const stSet = new Set(String(req.query.status).split(",").map((s) => s.trim()).filter(Boolean));
-    if (stSet.size) l = l.filter((f: any) => stSet.has(f.status));
-  }
-  if (req.query.round !== undefined && req.query.round !== "") {
-    const rq = String(req.query.round).trim();
-    l = l.filter((f: any) => String(f.round ?? "") === rq || __srvCtx.roundLabel(f) === rq);
-  }
-  l = l.sort((a: any, b: any) => (a.date + a.time).localeCompare(b.date + b.time));
+  const season = __srvCtx.S();
+  const isAdmin = req.me?.role === "admin";
+  const viewerScope = isAdmin ? "a" : (req.me?.role === "club" && req.me.teamId ? `c:${req.me.teamId}` : "p");
   const wantFull = req.query.full === "1";
   const compact = !wantFull;
   const includeCommentator = req.query.includeCommentator === "1";
   const withWeather = req.query.withWeather === "1";
+  const qComp = String(req.query.comp || "");
+  const qComps = String(req.query.comps || "");
+  const incTeam = String(req.query.includeTeam || "").trim();
+  const qTeam = String(req.query.team || "");
+  const qStatus = String(req.query.status || "");
+  const qRound = req.query.round !== undefined ? String(req.query.round).trim() : "";
+  const allFx = Array.isArray(__srvCtx.db.fixtures) ? __srvCtx.db.fixtures : [];
+  const hasLive = allFx.some((f: any) => f && f.status === "live");
+  const ttl = hasLive ? 1500 : 20000;
+  const cacheKey = `${season}|${__srvCtx.db._savedAt || 0}|${allFx.length}|${viewerScope}|${qComp}|${qComps}|${incTeam}|${qTeam}|${qStatus}|${qRound}|${compact ? 1 : 0}|${includeCommentator ? 1 : 0}|${withWeather ? 1 : 0}`;
+  const hit = _fixturesJsonCache.get(cacheKey, ttl);
+  if (hit) return sendCachedJson(req, res, hit);
+
+  let l = __srvCtx.seasonFx().filter((f: any) => __srvCtx.canViewFixture(req.me, f));
+  if (qComp) {
+    l = l.filter((f: any) => f.comp === qComp);
+  } else if (qComps) {
+    const compSet = new Set(qComps.split(",").map((s) => s.trim()).filter(Boolean));
+    l = l.filter((f: any) => compSet.has(f.comp) || (incTeam && (f.home === incTeam || f.away === incTeam)));
+  }
+  if (qTeam) l = l.filter((f: any) => f.home === qTeam || f.away === qTeam);
+  if (qStatus) {
+    const stSet = new Set(qStatus.split(",").map((s) => s.trim()).filter(Boolean));
+    if (stSet.size) l = l.filter((f: any) => stSet.has(f.status));
+  }
+  if (qRound !== "") {
+    l = l.filter((f: any) => String(f.round ?? "") === qRound || __srvCtx.roundLabel(f) === qRound);
+  }
+  l = l.sort((a: any, b: any) => {
+    const ka = (a.date || "") + (a.time || "");
+    const kb = (b.date || "") + (b.time || "");
+    return ka < kb ? -1 : ka > kb ? 1 : 0;
+  });
   const motMap = __srvCtx.getMatchOfTheTourMap();
-  res.json(l.map((f: any) => __srvCtx.pubFx(f, compact, motMap, includeCommentator, { withWeather })));
+  const payload = l.map((f: any) => __srvCtx.pubFx(f, compact, motMap, includeCommentator, { withWeather }));
+  return sendCachedJson(req, res, _fixturesJsonCache.set(cacheKey, payload, hasLive));
 });
 
 __srvCtx.app.get("/api/match/:id", async (req: any, res: any) => {

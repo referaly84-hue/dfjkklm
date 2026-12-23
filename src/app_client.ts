@@ -12,13 +12,7 @@ import {
 } from './logos.ts';
 import { registerClientModals } from './client_modals.ts';
 import { registerClientCupFixtures } from './client_cup_fixtures.ts';
-import { registerClientMatch } from './client_match.ts';
-import { registerClientLeaders } from './client_leaders.ts';
 import { registerClientTeamStats } from './client_team_stats.ts';
-import { registerClientClub } from './client_club.ts';
-import { registerClientLineup } from './client_lineup.ts';
-import { registerClientAdmin } from './client_admin.ts';
-import { registerClientNationalDraw } from './client_national_draw.ts';
 
 const __cliCtx: any = {};
   Object.defineProperties(__cliCtx, {
@@ -439,19 +433,24 @@ const NT_ELIGIBLE_CACHE = new Map();
 function getApiCacheTtl(p: any) {
   if (!p) return 0;
   if (p.startsWith('/admin/players?eligible=')) return 60000;
-  if (p.startsWith('/fixtures')) return 10000;
-  if (p.startsWith('/table/') || p.startsWith('/cup/structure')) return 10000;
-  if (p.startsWith('/leaders') || p.startsWith('/awards/')) return 12000;
-  if (p.startsWith('/national')) return 8000;
-  if (p.startsWith('/club')) return 6000;
-  if (p.startsWith('/admin/overview')) return 12000;
-  if (p.startsWith('/commentators') || p.startsWith('/admin/referees') || p.startsWith('/admin/coaches') || p.startsWith('/tournaments') || p.startsWith('/weather/cities') || p.startsWith('/stadiums') || p.startsWith('/transfers')) return 15000;
+  if (p.startsWith('/weather/cities') || p.startsWith('/regulations')) return 120000;
+  if (p.startsWith('/stadiums') || p.startsWith('/commentators')) return 60000;
+  if (p.startsWith('/fixtures')) return 15000;
+  if (p.startsWith('/table/') || p.startsWith('/cup/structure')) return 15000;
+  if (p.startsWith('/leaders') || p.startsWith('/awards/')) return 20000;
+  if (p.startsWith('/national')) return 12000;
+  if (p.startsWith('/club')) return 8000;
+  if (p.startsWith('/admin/overview')) return 15000;
+  if (p.startsWith('/admin/referees') || p.startsWith('/admin/coaches') || p.startsWith('/tournaments') || p.startsWith('/transfers')) return 20000;
   return 0;
 }
 function invalidateApiCaches(p: any) {
   if (!p) return;
-  if (p === '/presence/ping' || p.startsWith('/client-error') || p.startsWith('/admin/ai/test-key') || p.startsWith('/admin/ask')) return;
-  API_GET_CACHE.clear();
+  if (p === '/presence/ping' || p.startsWith('/client-error') || p.startsWith('/admin/ai/test-key') || p.startsWith('/admin/ask') || p.startsWith('/ads/')) return;
+  for (const k of API_GET_CACHE.keys()) {
+    if (k.includes('|/weather/cities') || k.includes('|/regulations')) continue;
+    API_GET_CACHE.delete(k);
+  }
   if (p === '/login' || p === '/logout' || (!p.startsWith('/admin/national') && !p.startsWith('/national'))) {
     NT_ELIGIBLE_CACHE.clear();
   }
@@ -1032,7 +1031,7 @@ function ensureCornerTimerEl() {
         } else {
           __cliCtx.CT = 'matches';
         }
-        if (location.hash.startsWith('#/club')) __cliCtx.pgClub($('#app'));
+        if (location.hash.startsWith('#/club')) { ensureClientClub().then(() => __cliCtx.pgClub($('#app'))).catch(() => {}); }
         else location.hash = '#/club';
       }
     });
@@ -1322,19 +1321,6 @@ async function boot() {
     } catch {}
   }
 
-  // Обязательная стартовая реклама / проверка спонсоров Flyero при запуске (не блокирует навсегда при сбое сети)
-  try {
-    const ext = await Promise.race([
-      ensureExt(),
-      new Promise((_: any, reject: any) => setTimeout(() => reject(new Error('ext timeout')), 4500))
-    ]);
-    if (ext && typeof ext.ensureFlyeroStartupGate === 'function') {
-      await ext.ensureFlyeroStartupGate();
-    }
-  } catch (flyErr: any) {
-    console.warn('Flyero startup gate skipped:', flyErr);
-  }
-
   markBooted();
   drawChrome();
   announceNewClubNotifications(S.st?.clubNotifications);
@@ -1344,6 +1330,20 @@ async function boot() {
     CORNER_TIMER_STATE.tickId = setInterval(renderCornerEditTimer, 1000);
   }
   route();
+
+  // Загружаем мониторинг ошибок и проверку Flyero не блокируя первый экран
+  setTimeout(() => {
+    ensureStability().catch(() => {});
+    ensureExt()
+      .then((ext: any) => {
+        if (ext && typeof ext.ensureFlyeroStartupGate === 'function') {
+          return ext.ensureFlyeroStartupGate();
+        }
+      })
+      .catch((flyErr: any) => {
+        console.warn('Flyero startup gate skipped:', flyErr);
+      });
+  }, 50);
 
   // Адаптивный фоновый опрос: 4с во время лайв-матчей/жеребьёвки/эфира, 12с в покое, пауза в скрытой вкладке и backoff при ошибках
   let statePollInflight = false;
@@ -1614,7 +1614,7 @@ function route() {
   if (S.matchCleanup) { S.matchCleanup(); S.matchCleanup = null; }
   if (S.es) { S.es.close(); S.es = null; }
   const rSeq = ++ROUTE_SEQ;
-  __cliCtx.ADMIN_RENDER_SEQ++;
+  if (typeof __cliCtx.ADMIN_RENDER_SEQ === 'number') __cliCtx.ADMIN_RENDER_SEQ++;
   NT_RENDER_SEQ++;
   CLUB_RENDER_SEQ++;
   const [, page, a, b] = (location.hash || '#/').split('/');
@@ -1639,7 +1639,33 @@ function route() {
   }
   const [, rawPage, rawA, rawB, rawC] = (location.hash || '#/').split('?')[0].split('/');
   const hashQuery = new URLSearchParams((location.hash || '').split('?')[1] || '');
-  const R: Record<string, any> = { '': pgHome, undefined: pgHome, 'preview-recovery': () => { if (typeof window.__RPL_SHOW_BOOT_RECOVERY__ === 'function') window.__RPL_SHOW_BOOT_RECOVERY__('Превышено время ожидания ответа от сервера.', { preview: true }); }, table: __cliCtx.pgTable, fixtures: __cliCtx.pgFixtures, guide: async (app: any, a: any) => (await ensureGuide() as any).renderGuidePage(app, { e, S, teamName: __cliCtx.teamName, compName, getClubTid: () => __cliCtx.CLUB_TID }, a), tournaments: async (app: any, a: any) => (await ensureCamps() as any).renderPublicTournamentsPage(app, a, { api, act, e, fmtD: __cliCtx.fmtD, teamLogo, teamName: __cliCtx.teamName, toast, getTeams: () => S.st?.teams || [], isAdmin: () => S.me?.role === 'admin' }), match: __cliCtx.pgMatch, draw: __cliCtx.pgDraw, leaders: (app: any, a: any, b: any) => __cliCtx.pgLeaders(app, a, b), transfers: pgTransfers, 'fair-play': (app: any) => __cliCtx.pgLeaders(app, 'fairplay'), predictions: async (app: any) => (await ensureExt() as any).renderPredictionsPage(app), awards: async (app: any) => (await ensureFanAwards() as any).renderFanAwardsPage(app, { api, e, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }), wrapped: async (app: any) => (await ensureAnalytics() as any).renderWrappedPage(app, { api, e, fmtD: __cliCtx.fmtD, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }, rawA === 'team' && rawB ? { teamId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'tg' && rawB ? { tgId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'period' && rawB ? { period: decodeURIComponent(rawB), year: rawC ? decodeURIComponent(rawC) : undefined, teamId: hashQuery.get('team') || undefined } : undefined), tv: async (app: any) => (await ensureMatchTv() as any).renderMatchTvPage(app), national: __cliCtx.pgNational, stadiums: async (app: any, a: any) => (await ensureStadiums() as any).renderStadiumsPage(app, a), 'peoples-rating': (app: any) => __cliCtx.pgLeaders(app, 'peoples'), weather: (app: any, a: any, b: any) => { if (S.me?.role !== 'admin') { location.hash = '#/'; return pgHome(app); } return pgWeather(app); }, regulations: async (app: any) => (await ensureGuide() as any).renderGuidePage(app, { e, S, teamName: __cliCtx.teamName, compName, getClubTid: () => __cliCtx.CLUB_TID }, 'leagues'), club: __cliCtx.pgClub, admin: __cliCtx.pgAdmin, login: pgLogin, team: __cliCtx.pgTeamStats };
+  const R: Record<string, any> = {
+    '': pgHome,
+    undefined: pgHome,
+    'preview-recovery': () => { if (typeof window.__RPL_SHOW_BOOT_RECOVERY__ === 'function') window.__RPL_SHOW_BOOT_RECOVERY__('Превышено время ожидания ответа от сервера.', { preview: true }); },
+    table: __cliCtx.pgTable,
+    fixtures: __cliCtx.pgFixtures,
+    guide: async (app: any, a: any) => (await ensureGuide() as any).renderGuidePage(app, { e, S, teamName: __cliCtx.teamName, compName, getClubTid: () => __cliCtx.CLUB_TID }, a),
+    tournaments: async (app: any, a: any) => (await ensureCamps() as any).renderPublicTournamentsPage(app, a, { api, act, e, fmtD: __cliCtx.fmtD, teamLogo, teamName: __cliCtx.teamName, toast, getTeams: () => S.st?.teams || [], isAdmin: () => S.me?.role === 'admin' }),
+    match: async (app: any, a: any, b: any) => { await ensureClientMatch(); return __cliCtx.pgMatch(app, a, b); },
+    draw: async (app: any, a: any, b: any) => { await ensureClientNationalDraw(); return __cliCtx.pgDraw(app, a, b); },
+    leaders: async (app: any, a: any, b: any) => { await ensureClientLeaders(); return __cliCtx.pgLeaders(app, a, b); },
+    transfers: pgTransfers,
+    'fair-play': async (app: any) => { await ensureClientLeaders(); return __cliCtx.pgLeaders(app, 'fairplay'); },
+    predictions: async (app: any) => (await ensureExt() as any).renderPredictionsPage(app),
+    awards: async (app: any) => (await ensureFanAwards() as any).renderFanAwardsPage(app, { api, e, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }),
+    wrapped: async (app: any) => (await ensureAnalytics() as any).renderWrappedPage(app, { api, e, fmtD: __cliCtx.fmtD, toast, teamLogo, isAdmin: () => S.me?.role === 'admin' }, rawA === 'team' && rawB ? { teamId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'tg' && rawB ? { tgId: decodeURIComponent(rawB), period: hashQuery.get('period') || undefined, year: hashQuery.get('year') || undefined } : rawA === 'period' && rawB ? { period: decodeURIComponent(rawB), year: rawC ? decodeURIComponent(rawC) : undefined, teamId: hashQuery.get('team') || undefined } : undefined),
+    tv: async (app: any) => (await ensureMatchTv() as any).renderMatchTvPage(app),
+    national: async (app: any, a: any, b: any) => { await ensureClientNationalDraw(); return __cliCtx.pgNational(app, a, b); },
+    stadiums: async (app: any, a: any) => (await ensureStadiums() as any).renderStadiumsPage(app, a),
+    'peoples-rating': async (app: any) => { await ensureClientLeaders(); return __cliCtx.pgLeaders(app, 'peoples'); },
+    weather: async (app: any, a: any, b: any) => { if (S.me?.role !== 'admin') { location.hash = '#/'; return pgHome(app); } await ensureClientNationalDraw(); return pgWeather(app); },
+    regulations: async (app: any) => (await ensureGuide() as any).renderGuidePage(app, { e, S, teamName: __cliCtx.teamName, compName, getClubTid: () => __cliCtx.CLUB_TID }, 'leagues'),
+    club: async (app: any, a: any, b: any) => { await ensureClientClub(); return __cliCtx.pgClub(app, a, b); },
+    admin: async (app: any, a: any, b: any) => { await ensureClientAdmin(); return __cliCtx.pgAdmin(app, a, b); },
+    login: pgLogin,
+    team: __cliCtx.pgTeamStats
+  };
   Promise.resolve((R[rawPage] || pgHome)(app, a, b)).catch((x: any) => {
     const errMsg = x?.message || String(x || 'Сбой отрисовки раздела');
     if (rSeq === ROUTE_SEQ && app && app.isConnected) {
@@ -3595,16 +3621,61 @@ document.body.addEventListener('click', (ev: any) => {
   }
 });
 
-// Register extracted page & UI block modules before boot()
+// Register core page & UI block modules before boot(); heavy sections load lazily on demand
 registerClientModals(__cliCtx);
 registerClientCupFixtures(__cliCtx);
-registerClientMatch(__cliCtx);
-registerClientLeaders(__cliCtx);
 registerClientTeamStats(__cliCtx);
-registerClientClub(__cliCtx);
-registerClientLineup(__cliCtx);
-registerClientAdmin(__cliCtx);
-registerClientNationalDraw(__cliCtx);
+
+const _coreLazyCache = new Map<string, Promise<void>>();
+function registerLazyOnce(key: string, loader: () => Promise<void>): Promise<void> {
+  const existing = _coreLazyCache.get(key);
+  if (existing) return existing;
+  const p = loader().catch((err) => {
+    _coreLazyCache.delete(key);
+    throw err;
+  });
+  _coreLazyCache.set(key, p);
+  return p;
+}
+function ensureClientLineup() {
+  return registerLazyOnce('lineup', async () => {
+    const m = await import('./client_lineup.ts');
+    m.registerClientLineup(__cliCtx);
+  });
+}
+function ensureClientClub() {
+  return registerLazyOnce('club', async () => {
+    await ensureClientLineup();
+    const m = await import('./client_club.ts');
+    m.registerClientClub(__cliCtx);
+  });
+}
+function ensureClientAdmin() {
+  return registerLazyOnce('admin', async () => {
+    await ensureClientLineup();
+    const m = await import('./client_admin.ts');
+    m.registerClientAdmin(__cliCtx);
+  });
+}
+function ensureClientMatch() {
+  return registerLazyOnce('match', async () => {
+    const m = await import('./client_match.ts');
+    m.registerClientMatch(__cliCtx);
+  });
+}
+function ensureClientLeaders() {
+  return registerLazyOnce('leaders', async () => {
+    await ensureClientMatch();
+    const m = await import('./client_leaders.ts');
+    m.registerClientLeaders(__cliCtx);
+  });
+}
+function ensureClientNationalDraw() {
+  return registerLazyOnce('nationalDraw', async () => {
+    const m = await import('./client_national_draw.ts');
+    m.registerClientNationalDraw(__cliCtx);
+  });
+}
 
 boot();
 (function initRealPresenceTracker() {
@@ -3675,10 +3746,20 @@ boot();
   teamName: __cliCtx.teamName,
   teamLogo,
   compName,
-  pgClub: __cliCtx.pgClub,
-  pgNational: __cliCtx.pgNational,
-  pgAdmin: __cliCtx.pgAdmin,
-  openAdminTab: (tab: any) => { __cliCtx.AT = tab; if (location.hash === '#/admin') { const app = $('#app'); if (app) __cliCtx.pgAdmin(app); } else { location.hash = '#/admin'; } },
+  pgClub: (app: any, a?: any, b?: any) => ensureClientClub().then(() => __cliCtx.pgClub(app, a, b)),
+  pgNational: (app: any, a?: any, b?: any) => ensureClientNationalDraw().then(() => __cliCtx.pgNational(app, a, b)),
+  pgAdmin: (app: any, a?: any, b?: any) => ensureClientAdmin().then(() => __cliCtx.pgAdmin(app, a, b)),
+  openAdminTab: (tab: any) => {
+    ensureClientAdmin().then(() => {
+      __cliCtx.AT = tab;
+      if (location.hash === '#/admin') {
+        const app = $('#app');
+        if (app) __cliCtx.pgAdmin(app);
+      } else {
+        location.hash = '#/admin';
+      }
+    }).catch(() => {});
+  },
   getClubTid: () => __cliCtx.CLUB_TID
 };
 const _lazyModCache = new Map<string, Promise<any>>();
@@ -3795,8 +3876,20 @@ document.addEventListener('click', (ev: any) => {
       }
     }
   }
-  var t: any; function later(){ clearTimeout(t); t = setTimeout(upd, 90); }
-  window.addEventListener('resize', later);
-  window.addEventListener('load', later);
-  new MutationObserver(later).observe(document.documentElement, {childList:true, subtree:true});
+  var rafId: any = 0;
+  var t: any;
+  function later(){
+    clearTimeout(t);
+    t = setTimeout(function(){
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(function(){ rafId = 0; upd(); });
+    }, 120);
+  }
+  window.addEventListener('resize', later, { passive: true });
+  window.addEventListener('load', later, { once: true });
+  var appRoot = document.getElementById('app');
+  if (appRoot && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(later).observe(appRoot, { childList: true });
+  }
+  window.addEventListener('hashchange', later, { passive: true });
 })();

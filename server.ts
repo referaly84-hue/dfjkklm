@@ -1970,7 +1970,7 @@ async function startServer(opts?: { startWorkers?: boolean }) {
       const distAssetsDir = path3.join(distDir, "assets");
       if (fs3.existsSync(distAssetsDir)) {
         app.use("/assets", express.static(distAssetsDir, {
-          maxAge: "30d",
+          maxAge: "365d",
           immutable: true,
           etag: true,
           lastModified: true
@@ -1985,7 +1985,7 @@ async function startServer(opts?: { startWorkers?: boolean }) {
         }
       }));
     } else if (fs3.existsSync(publicDir)) {
-      app.use(express.static(publicDir, { maxAge: "7d" }));
+      app.use(express.static(publicDir, { maxAge: "30d" }));
     }
     app.get("*", (req, res) => {
       if (req.path.startsWith("/assets/") || /\.(?:js|mjs|cjs|ts|tsx|jsx|css|map|json|svg|png|jpe?g|gif|webp|ico|woff2?)$/i.test(req.path)) {
